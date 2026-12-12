@@ -65,4 +65,45 @@ final class Ui {
         if (s < 60) return "ahorita"; if (s < 3600) return (s / 60) + " min"; if (s < 86400) return (s / 3600) + " h"; return (s / 86400) + " d";
     }
     static void dark(Activity a) { a.getWindow().setStatusBarColor(BG); a.getWindow().setNavigationBarColor(BG); a.getWindow().getDecorView().setBackgroundColor(BG); }
+
+    /** Aro de historia degradado (rosa → morado → cian) estilo IG. seen = gris. */
+    static android.widget.FrameLayout ring(Context c, View inner, int sizeDp, boolean active) {
+        android.widget.FrameLayout f = new android.widget.FrameLayout(c);
+        GradientDrawable g = new GradientDrawable(); g.setShape(GradientDrawable.OVAL);
+        if (active) { g.setGradientType(GradientDrawable.SWEEP_GRADIENT); g.setColors(new int[]{PINK, PURPLE, CYAN, 0xFFFFB86B, PINK}); } else g.setColor(0xFF3A3150);
+        f.setBackground(g); int pad = dp(c, 3); f.setPadding(pad, pad, pad, pad);
+        android.widget.FrameLayout gap = new android.widget.FrameLayout(c); GradientDrawable gb = new GradientDrawable(); gb.setShape(GradientDrawable.OVAL); gb.setColor(BG); gap.setBackground(gb);
+        int p2 = dp(c, 2.5f); gap.setPadding(p2, p2, p2, p2); gap.addView(inner, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        f.addView(gap, new android.widget.FrameLayout.LayoutParams(-1, -1)); f.setLayoutParams(lp(dp(c, sizeDp), dp(c, sizeDp)));
+        return f;
+    }
+    static ImageView circle(Context c) {
+        ImageView v = new ImageView(c); v.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        GradientDrawable g = new GradientDrawable(); g.setShape(GradientDrawable.OVAL); g.setColor(CARD2); v.setBackground(g);
+        v.setOutlineProvider(new ViewOutlineProvider() { @Override public void getOutline(View vw, Outline o) { o.setOval(0, 0, vw.getWidth(), vw.getHeight()); } });
+        v.setClipToOutline(true); return v;
+    }
+    /** Avatar de chica (sin aro) para listas. */
+    static ImageView face(Context c, Personas.P p, int sizeDp) { ImageView v = circle(c); v.setLayoutParams(lp(dp(c, sizeDp), dp(c, sizeDp))); Img.avatar(c, p.id, v, sizeDp < 120); return v; }
+    /** Avatar de Alfredo: su foto si la puso, si no la inicial. */
+    static View me(Context c, int sizeDp) {
+        java.io.File f = Img.meFile(c);
+        if (f.exists()) { ImageView v = circle(c); v.setLayoutParams(lp(dp(c, sizeDp), dp(c, sizeDp))); Img.file(c, f.getAbsolutePath(), v, sizeDp < 120 ? 256 : 720); return v; }
+        return meAvatar(c, new Prefs(c).me(), sizeDp);
+    }
+    static View who(Context c, String id, int sizeDp) { if ("me".equals(id)) return me(c, sizeDp); Personas.P p = Personas.get(c, id); return p == null ? meAvatar(c, "?", sizeDp) : face(c, p, sizeDp); }
+    static TextView badge(Context c, int n) {
+        TextView t = text(c, n > 99 ? "99+" : String.valueOf(n), 11, Color.WHITE, true); t.setGravity(Gravity.CENTER);
+        t.setBackground(round(PINK, 10, c)); t.setPadding(dp(c, 6), 0, dp(c, 6), 0); t.setMinWidth(dp(c, 18)); return t;
+    }
+    static String k(int n) { if (n >= 1_000_000) return String.format(java.util.Locale.US, "%.1fM", n / 1e6); if (n >= 10_000) return (n / 1000) + "k"; if (n >= 1000) return String.format(java.util.Locale.US, "%.1fk", n / 1000.0); return String.valueOf(n); }
+    static void go(Activity a, android.content.Intent i) { a.startActivity(i); a.overridePendingTransition(R.anim.in_right, R.anim.out_left); }
+    static void back(Activity a) { a.overridePendingTransition(R.anim.in_left, R.anim.out_right); }
+    /** Corazón grande que aparece y se desvanece (doble tap). */
+    static void heartBurst(android.widget.FrameLayout host) {
+        Context c = host.getContext(); TextView h = text(c, "💜", 96, Color.WHITE, false); h.setGravity(Gravity.CENTER);
+        host.addView(h, new android.widget.FrameLayout.LayoutParams(-1, -1)); h.setScaleX(0.3f); h.setScaleY(0.3f); h.setAlpha(0f);
+        h.animate().scaleX(1.15f).scaleY(1.15f).alpha(1f).setDuration(220).withEndAction(() -> h.animate().scaleX(1f).scaleY(1f).alpha(0f).setStartDelay(380).setDuration(260).withEndAction(() -> host.removeView(h)).start()).start();
+    }
+    static void pop(View v) { v.animate().scaleX(1.3f).scaleY(1.3f).setDuration(120).withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(120).start()).start(); }
 }

@@ -69,4 +69,30 @@ final class Img {
             } catch (Exception ignored) { }
         });
     }
+
+    static File meFile(Context c) { return new File(c.getFilesDir(), "me.jpg"); }
+    /** Carga una foto local (files/...) cuadrada o completa. */
+    static void file(Context c, String path, ImageView v, int max) {
+        String k = "f:" + path + ":" + max + ":" + new File(path).lastModified(); v.setTag(k);
+        Bitmap m = MEM.get(k); if (m != null) { v.setImageBitmap(m); return; }
+        EX.execute(() -> {
+            try { Bitmap bm = decode(read(new java.io.FileInputStream(path)), max); if (bm == null) return; MEM.put(k, bm); MAIN.post(() -> { if (k.equals(v.getTag())) v.setImageBitmap(bm); }); } catch (Exception ignored) { }
+        });
+    }
+    /** Copia una imagen elegida de la galería, reducida a 1080 px JPEG. Devuelve la ruta. */
+    static String saveFrom(Context c, android.net.Uri u, File dest) throws Exception {
+        byte[] b; try (InputStream in = c.getContentResolver().openInputStream(u)) { b = read(in); }
+        Bitmap bm = decode(b, 2160); if (bm == null) throw new Exception("no es imagen");
+        float sc = Math.min(1f, 1080f / Math.max(bm.getWidth(), bm.getHeight()));
+        if (sc < 1f) bm = Bitmap.createScaledBitmap(bm, Math.round(bm.getWidth() * sc), Math.round(bm.getHeight() * sc), true);
+        try (FileOutputStream o = new FileOutputStream(dest)) { bm.compress(Bitmap.CompressFormat.JPEG, 88, o); }
+        MEM.evictAll(); return dest.getAbsolutePath();
+    }
+    /** JPEG chiquito (máx. 640 px) para el modelo de visión. */
+    static byte[] forVision(Context c, String path) {
+        try { Bitmap bm = decode(read(new java.io.FileInputStream(path)), 1280); float sc = Math.min(1f, 640f / Math.max(bm.getWidth(), bm.getHeight()));
+            if (sc < 1f) bm = Bitmap.createScaledBitmap(bm, Math.round(bm.getWidth() * sc), Math.round(bm.getHeight() * sc), true);
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream(); bm.compress(Bitmap.CompressFormat.JPEG, 80, bo); return bo.toByteArray(); }
+        catch (Exception e) { return null; }
+    }
 }

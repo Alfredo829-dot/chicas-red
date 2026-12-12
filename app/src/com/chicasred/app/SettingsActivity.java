@@ -53,7 +53,8 @@ public class SettingsActivity extends Activity {
         sec("📰 Red social");
         CheckBox au = new CheckBox(this); au.setText("Que publiquen solas al abrir la app (máx. 1 vez cada 30 min)"); au.setTextColor(Ui.TXT); au.setChecked(p.flag("auto", true)); au.setOnCheckedChangeListener((c, on) -> p.put("auto", on)); root.addView(au);
         CheckBox fo = new CheckBox(this); fo.setText("Fotos en sus publicaciones (Pollinations, gratis)"); fo.setTextColor(Ui.TXT); fo.setChecked(p.flag("fotos", true)); fo.setOnCheckedChangeListener((c, on) -> p.put("fotos", on)); root.addView(fo);
-        note("Cada 🔄 gasta máx. ~4 llamadas: 1 publicación + historia y 2 comentarios. El botón 🔄 se puede usar cada 3 min.");
+        CheckBox nt = new CheckBox(this); nt.setText("Que me escriban primero con notificación (máx. " + Cfg.DM_FIRST_PER_DAY + " al día, revisa cada ~3 h)"); nt.setTextColor(Ui.TXT); nt.setChecked(p.flag("notif", true)); nt.setOnCheckedChangeListener((c, on) -> { p.put("notif", on); Notif.schedule(this); }); root.addView(nt);
+        note("Cada 🔄 gasta máx. ~5 llamadas (1 publicación + historia, 2 comentarios, a veces un DM). Tope automático: " + Cfg.DAILY_AUTO_CALLS + " llamadas al día; lo que tú escribes en chats no cuenta. Tu foto: 1 llamada de visión + 3–4 comentarios.");
         sec("🔊 Voces");
         note("Mili 22 mexicana: Vale, Luna, Mora, Rosa, Kira, Aline, Mili Bestial\nLía 24 fresa: Lía, Nieve\nRenata 25 norteña: Renata, Brisa, Yatziriy\nSi tu llave es de otro proyecto de Google, la voz se crea sola una vez por llave.");
         TextView cl = Ui.btn(this, "🧹 Borrar audios guardados", 0xFF2E2350); cl.setOnClickListener(v -> { Voz.clearCache(this); Toast.makeText(this, "Listo", Toast.LENGTH_SHORT).show(); }); root.addView(cl, Ui.m(Ui.wrap(), this, 0, 6, 0, 0));

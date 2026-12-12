@@ -43,8 +43,22 @@ final class Personas {
         return v;
     }
 
+    /** Relaciones, afinidad, memoria y lo último de los grupos: así recuerda y actúa según lo que Alfredo definió. */
+    static String social(Context c, P p, String me) {
+        StringBuilder s = new StringBuilder();
+        String rm = Store.relMe(c, p.id); int af = Store.aff(c, p.id);
+        s.append("\n\nTU RELACIÓN CON ").append(me.toUpperCase()).append(": ").append(rm.isEmpty() ? "amigos de la red, se están conociendo" : "eres su " + rm).append(". Afinidad ").append(af).append("/100 (").append(Social.level(af).substring(2).trim()).append("). Actúa de acuerdo a eso.");
+        StringBuilder rp = new StringBuilder();
+        for (P o : all(c)) { if (o.id.equals(p.id)) continue; String r = Store.relPair(c, p.id, o.id); if (!r.isEmpty()) rp.append("\n- Con ").append(o.nombre).append(": son ").append(r).append("."); }
+        if (rp.length() > 0) s.append("\nTUS RELACIONES CON LAS DEMÁS (ambas lo saben, se nota en cómo se hablan):").append(rp);
+        String m = Store.mem(c, p.id); if (!m.isEmpty()) s.append("\nLO QUE RECUERDAS DE ").append(me.toUpperCase()).append(" (de chats privados y grupos):\n").append(m);
+        String g = Memory.recentGroups(c, p.id); if (!g.isEmpty()) s.append("\nLO ÚLTIMO QUE SE DIJO EN LOS GRUPOS DONDE ESTÁS (lo sabes y puedes sacarlo en privado):\n").append(g);
+        org.json.JSONArray gf = Store.gifts(c, p.id); if (gf.length() > 0) { s.append("\nREGALOS QUE TE HA DADO: "); for (int i = Math.max(0, gf.length() - 5); i < gf.length(); i++) s.append(gf.optJSONObject(i).optString("name")).append("; "); }
+        return s.toString();
+    }
     /** modo: "dm", "grupo", "post", "comentario", "historia". Se agrega SOLO contexto de la app; la personalidad va tal cual. */
-    static String system(Context c, P p, String modo) {
+    static String system(Context c, P p, String modo) { return system(c, p, modo, null); }
+    static String system(Context c, P p, String modo, String chatId) {
         Prefs pr = new Prefs(c); String me = pr.me();
         StringBuilder s = new StringBuilder(p.sys.replace("Alfredo", me));
         if (p.moods != null && p.moods.length() > 0) {
@@ -58,6 +72,12 @@ final class Personas {
             case "comentario": s.append("Vas a comentar una publicación como en Instagram: UN comentario corto (máximo 1 o 2 líneas), en tu personaje."); break;
             default: s.append("Vas a subir una historia: una frase cortita (máximo 12 palabras)."); break;
         }
+        if (chatId != null && !chatId.equals(p.id)) {
+            java.util.List<String> mem = Store.members(c, chatId); StringBuilder n = new StringBuilder();
+            for (String id : mem) { P x = get(c, id); if (x != null && !x.id.equals(p.id)) n.append(n.length() > 0 ? ", " : "").append(x.nombre); }
+            s.append(" En este grupo («").append(Store.groupName(c, chatId)).append("») están: ").append(n).append(" y ").append(me).append(".");
+        }
+        s.append(social(c, p, me));
         if (!modo.equals("dm")) s.append(" Aquí no hay bloques extra ni regalos técnicos: solo el texto de la publicación o comentario.");
         if (pr.adult()) { if (!p.adult.isEmpty()) s.append("\n").append(p.adult.replace("Alfredo", me)); }
         else s.append("\nMODO NORMAL (el +18 está apagado en Ajustes): coqueteo y picardía sí, pero nada sexual explícito.");

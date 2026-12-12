@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.chicasred.app">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:allowBackup="false"
         android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.NoActionBar">
         <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize|stateHidden" android:configChanges="orientation|screenSize|keyboardHidden|uiMode">
@@ -10,6 +11,10 @@
         <activity android:name=".ChatActivity" android:exported="false" android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity android:name=".ProfileActivity" android:exported="false" />
         <activity android:name=".StoryActivity" android:exported="false" />
+        <activity android:name=".PostActivity" android:exported="false" android:windowSoftInputMode="adjustResize|stateHidden" />
+        <activity android:name=".ComposeActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".RelActivity" android:exported="false" />
+        <service android:name=".Notif$DmJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
         <activity android:name=".SettingsActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
     </application>
 </manifest>

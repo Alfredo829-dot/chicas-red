@@ -44,7 +44,7 @@ final class Ai {
     static String http(String url, Map<String, String> h, String body, int timeout, int[] st) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setRequestMethod(body == null ? "GET" : "POST"); c.setConnectTimeout(12000); c.setReadTimeout(timeout);
-        c.setRequestProperty("User-Agent", "ChicasRed/1.0 (Android)");
+        c.setRequestProperty("User-Agent", "ChicasRed/2.0 (Android)");
         for (Map.Entry<String, String> e : h.entrySet()) c.setRequestProperty(e.getKey(), e.getValue());
         if (body != null) { c.setDoOutput(true); c.setRequestProperty("Content-Type", "application/json"); try (OutputStream o = c.getOutputStream()) { o.write(body.getBytes(StandardCharsets.UTF_8)); } }
         st[0] = c.getResponseCode();
@@ -147,5 +147,54 @@ final class Ai {
             if (st[0] == 429) return "topada por ahora (sí existe)";
             return "error " + st[0];
         } catch (Exception e) { return "sin internet"; }
+    }
+
+    static final String VISION_PROMPT = "Describe esta foto en español en 2 o 3 frases concretas: qué se ve, lugar, ropa, ambiente, colores, objetos, expresión, si hay texto. Si hay personas, NO adivines identidad ni edad exacta; si alguien parece menor de edad, dilo con la frase EXACTA 'POSIBLE MENOR'. Nada de juicios, solo lo que se ve.";
+    static final String[] GROQ_VISION = {"qwen/qwen3.8-27b", "meta-llama/llama-4-scout-17b-16e-instruct"};
+    /** Las chicas "ven" la foto: Groq visión → Gemini → Pollinations. Devuelve descripción o "" si nadie pudo. */
+    static String vision(Context c, byte[] jpeg) {
+        Prefs p = new Prefs(c); String b64 = android.util.Base64.encodeToString(jpeg, android.util.Base64.NO_WRAP);
+        for (String k : order("groq", p.keys("groq"))) {
+            if (cooling("k" + sha(k))) continue;
+            for (String m : GROQ_VISION) {
+                if (cooling("v" + sha(k) + m)) continue;
+                try { String t = visionOpenai(GROQ, k, m, b64); if (!t.isEmpty()) { last = "Groq visión " + m; return t; } }
+                catch (Err e) { if (e.status == 401 || e.status == 403) { cool("k" + sha(k), 10 * 60_000L); break; } cool("v" + sha(k) + m, e.status == 429 ? 60_000L : 30 * 60_000L); }
+            }
+        }
+        for (String k : order("gemini", p.keys("gemini"))) {
+            if (cooling("k" + sha(k))) continue;
+            for (String m : GEM_MODELS) {
+                if (cooling("v" + sha(k) + m)) continue;
+                try {
+                    JSONObject b = new JSONObject().put("contents", new JSONArray().put(new JSONObject().put("role", "user").put("parts", new JSONArray()
+                            .put(new JSONObject().put("inline_data", new JSONObject().put("mime_type", "image/jpeg").put("data", b64)))
+                            .put(new JSONObject().put("text", VISION_PROMPT)))));
+                    b.put("generationConfig", new JSONObject().put("temperature", 0.4).put("maxOutputTokens", 900));
+                    Map<String, String> h = new HashMap<>(); h.put("x-goog-api-key", k);
+                    int[] st = {0}; String r = http(GEM + "/models/" + m + ":generateContent", h, b.toString(), 45000, st);
+                    if (st[0] == 401 || st[0] == 403) { cool("k" + sha(k), 10 * 60_000L); break; }
+                    if (st[0] != 200) { cool("v" + sha(k) + m, st[0] == 429 ? 60_000L : 30 * 60_000L); continue; }
+                    JSONArray parts = new JSONObject(r).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts");
+                    StringBuilder sb = new StringBuilder(); for (int i = 0; i < parts.length(); i++) if (!parts.getJSONObject(i).optBoolean("thought")) sb.append(parts.getJSONObject(i).optString("text"));
+                    String t = clean(sb.toString()); if (!t.isEmpty()) { last = "Gemini visión " + m; return t; }
+                } catch (Exception e) { cool("v" + sha(k) + m, 60_000L); }
+            }
+        }
+        if (!cooling("pollivis")) { try { String t = visionOpenai(POLLI, null, "openai", b64); if (!t.isEmpty()) return t; } catch (Err e) { cool("pollivis", 120_000L); } }
+        return "";
+    }
+    private static String visionOpenai(String url, String key, String model, String b64) throws Err {
+        try {
+            JSONArray content = new JSONArray().put(new JSONObject().put("type", "text").put("text", VISION_PROMPT))
+                    .put(new JSONObject().put("type", "image_url").put("image_url", new JSONObject().put("url", "data:image/jpeg;base64," + b64)));
+            JSONObject b = new JSONObject().put("model", model).put("messages", new JSONArray().put(new JSONObject().put("role", "user").put("content", content))).put("temperature", 0.4);
+            if (!url.equals(POLLI)) b.put("max_completion_tokens", 900);
+            if (model.contains("qwen")) b.put("reasoning_format", "hidden");
+            Map<String, String> h = new HashMap<>(); if (key != null) h.put("Authorization", "Bearer " + key);
+            int[] st = {0}; String r = http(url, h, b.toString(), 50000, st);
+            if (st[0] != 200) throw new Err(st[0], "HTTP " + st[0]);
+            return clean(new JSONObject(r).getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content", ""));
+        } catch (Err e) { throw e; } catch (Exception e) { throw new Err(0, "sin conexión"); }
     }
 }
