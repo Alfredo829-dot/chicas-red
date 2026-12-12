@@ -34,9 +34,10 @@ public class ChatActivity extends Activity {
         tt.addView(Ui.text(this, group ? Store.groupName(this, id) : girl.nombre, 17, Ui.TXT, true));
         sub = Ui.text(this, idle(), 12.5f, Ui.DIM, false); sub.setMaxLines(1); sub.setEllipsize(android.text.TextUtils.TruncateAt.END); tt.addView(sub);
         top.addView(tt, Ui.weight());
-        if (group) { pop = Ui.text(this, "🍿", 24, Ui.TXT, false); pop.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0); pop.setContentDescription("Modo palomitas"); pop.setAlpha(0.6f); pop.setOnClickListener(v -> togglePop()); top.addView(pop); }
+        if (group) { pop = Ui.text(this, "▶️ Auto", 15, Ui.TXT, true); pop.setPadding(Ui.dp(this, 10), Ui.dp(this, 6), Ui.dp(this, 10), Ui.dp(this, 6)); pop.setContentDescription("Auto"); pop.setBackground(Ui.round(Ui.CARD2, 16, this)); pop.setOnClickListener(v -> togglePop()); top.addView(pop); }
         else { TextView gift = Ui.text(this, "🎁", 24, Ui.TXT, false); gift.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0); gift.setContentDescription("Regalo"); gift.setOnClickListener(v -> giftDialog()); top.addView(gift); }
         root.addView(top, Ui.full());
+        if (group) root.addView(talkBar(), Ui.full());
         sc = new ScrollView(this); list = Ui.col(this); list.setPadding(Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 8)); sc.addView(list);
         root.addView(sc, new LinearLayout.LayoutParams(-1, 0, 1f));
         LinearLayout bar = Ui.row(this); bar.setPadding(Ui.dp(this, 8), Ui.dp(this, 6), Ui.dp(this, 8), Ui.dp(this, 8));
@@ -47,6 +48,7 @@ public class ChatActivity extends Activity {
         root.addView(bar, Ui.full());
         setContentView(root); render();
         String pre = getIntent().getStringExtra("send"); if (pre != null && b == null) send(pre);
+        if (group && getIntent().getBooleanExtra("auto", false) && b == null && !popcorn) h.postDelayed(this::togglePop, 800);
     }
     String idle() { if (!group) return girl.edad + " · " + Social.level(Store.aff(this, id)) + (Store.relMe(this, id).isEmpty() ? "" : " · " + Store.relMe(this, id)); StringBuilder s = new StringBuilder(); for (String m : Store.members(this, id)) s.append(s.length() > 0 ? ", " : "").append(Engine.name(this, m)); return s.toString(); }
     JSONArray data() { return Store.chat(this, id); }
@@ -61,7 +63,16 @@ public class ChatActivity extends Activity {
     final Runnable dotAnim = new Runnable() { @Override public void run() { if (dots == null) return; TextView t = (TextView) ((LinearLayout) dots).getChildAt(0); dotN = (dotN + 1) % 3; t.setText(dotN == 0 ? "•  " : dotN == 1 ? "•• " : "•••"); h.postDelayed(this, 350); } };
     void typing(Personas.P g) { runOnUiThread(() -> { if (g == null) { dots.setVisibility(View.GONE); sub.setText(idle()); h.removeCallbacks(dotAnim); return; } sub.setText(g.nombre + " está escribiendo…"); dots.setVisibility(View.VISIBLE); h.removeCallbacks(dotAnim); h.post(dotAnim); sc.post(() -> sc.fullScroll(View.FOCUS_DOWN)); }); }
     View bubble(JSONObject m) {
-        String from = m.optString("from"); boolean mine = "me".equals(from); Personas.P g = mine ? null : Personas.get(this, from);
+        String from = m.optString("from");
+        if ("coach".equals(m.optString("kind"))) {
+            Personas.P cg = Personas.get(this, from); LinearLayout cr = Ui.row(this);
+            LinearLayout cb = Ui.col(this); cb.setPadding(Ui.dp(this, 10), Ui.dp(this, 6), Ui.dp(this, 10), Ui.dp(this, 6));
+            cb.setBackground(Ui.stroke(0xFF0E1A24, Ui.CYAN, 12, this));
+            cb.addView(Ui.text(this, "🤖 IA de " + (cg == null ? from : cg.nombre), 12, Ui.CYAN, true));
+            TextView ct = Ui.text(this, m.optString("text"), 13.5f, 0xFFD6F6FF, false); ct.setTextIsSelectable(true); cb.addView(ct, Ui.full());
+            cr.addView(cb, Ui.m(Ui.weight(), this, 44, 0, 28, 0)); return cr;
+        }
+        if ("topic".equals(m.optString("kind"))) { TextView tt = Ui.text(this, m.optString("text"), 13, Ui.CYAN, true); tt.setGravity(Gravity.CENTER); return tt; } boolean mine = "me".equals(from); Personas.P g = mine ? null : Personas.get(this, from);
         LinearLayout r = Ui.row(this); r.setGravity(Gravity.TOP);
         LinearLayout b = Ui.col(this); b.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8));
         boolean gift = "gift".equals(m.optString("kind"));
@@ -81,6 +92,7 @@ public class ChatActivity extends Activity {
         add("me", t, null); render();
         String gd = Guard.guard(t);
         if (gd != null) { Prefs p = new Prefs(this); if (p.adult() && Guard.minorSignal(t)) p.put("adult", false); add(group ? Store.members(this, id).get(0) : id, gd, null); render(); return; }
+        if (group && popcorn) { pendingHim = t; return; }   // Auto prendido: le contestan dentro de la plática y luego siguen entre ellas
         List<Personas.P> who = new ArrayList<>();
         if (group) {
             String low = t.toLowerCase(); List<String> mem = Store.members(this, id);
@@ -97,7 +109,7 @@ public class ChatActivity extends Activity {
                 Personas.P g = w.get(i);
                 if (i > 0) sleep(700 + Engine.R.nextInt(1300));
                 typing(g);
-                try { String r = Engine.safe(Ai.complete(this, Personas.system(this, g, group ? "grupo" : "dm", id), history(g), 500, false)); sleep(500 + Math.min(2500, r.length() * 18)); add(g.id, r, null); }
+                try { String r = Engine.safe(Ai.complete(this, Personas.system(this, g, group ? "grupo" : "dm", id, group && Talk.serious(this, id)), history(g), 500, false)); sleep(500 + Math.min(2500, r.length() * 18)); add(g.id, r, null); }
                 catch (Exception e) { add(g.id, "uy, se me fue la señal 😅 (" + e.getMessage() + ". Revisa tus llaves en ⚙)", null); typing(null); runOnUiThread(this::render); break; }
                 runOnUiThread(this::render);
             }
@@ -106,28 +118,107 @@ public class ChatActivity extends Activity {
         }).start();
     }
     static void sleep(long ms) { try { Thread.sleep(ms); } catch (InterruptedException ignored) { } }
+    // ---------- v2.1: tono, tema y Auto ----------
+    LinearLayout talk; TextView tDes, tSer, tTopic, counter; String pendingHim; int sessionTurns; volatile int autoGen;
+    LinearLayout talkBar() {
+        talk = Ui.col(this); talk.setBackgroundColor(Ui.CARD); talk.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 10), Ui.dp(this, 8));
+        LinearLayout r = Ui.row(this);
+        tDes = Ui.text(this, "🎉 Desmadre", 13.5f, Ui.TXT, true); tDes.setPadding(Ui.dp(this, 12), Ui.dp(this, 5), Ui.dp(this, 12), Ui.dp(this, 5)); tDes.setContentDescription("Tono desmadre");
+        tSer = Ui.text(this, "🧠 Serio", 13.5f, Ui.TXT, true); tSer.setPadding(Ui.dp(this, 12), Ui.dp(this, 5), Ui.dp(this, 12), Ui.dp(this, 5)); tSer.setContentDescription("Tono serio");
+        tDes.setOnClickListener(v -> { Talk.setSerious(this, id, false); refreshTalk(); });
+        tSer.setOnClickListener(v -> { Talk.setSerious(this, id, true); refreshTalk(); });
+        r.addView(tDes); r.addView(tSer, Ui.m(Ui.wrap(), this, 6, 0, 0, 0));
+        counter = Ui.text(this, "", 12.5f, Ui.DIM, false); counter.setGravity(Gravity.END); r.addView(counter, Ui.weight());
+        talk.addView(r, Ui.full());
+        tTopic = Ui.text(this, "", 13, Ui.CYAN, false); tTopic.setPadding(Ui.dp(this, 12), Ui.dp(this, 6), Ui.dp(this, 12), Ui.dp(this, 6)); tTopic.setBackground(Ui.stroke(Ui.CARD2, 0xFF3A2A60, 14, this));
+        tTopic.setContentDescription("Tema"); tTopic.setOnClickListener(v -> topicDialog()); talk.addView(tTopic, Ui.m(Ui.full(), this, 0, 6, 0, 0));
+        refreshTalk(); return talk;
+    }
+    void refreshTalk() {
+        if (!group || tDes == null) return;
+        boolean se = Talk.serious(this, id);
+        tDes.setBackground(Ui.round(se ? 0x00000000 : Ui.PINK, 14, this)); tSer.setBackground(Ui.round(se ? Ui.PURPLE : 0x00000000, 14, this));
+        tDes.setAlpha(se ? 0.6f : 1f); tSer.setAlpha(se ? 1f : 0.6f);
+        tTopic.setVisibility(se ? View.VISIBLE : View.GONE);
+        String t = Talk.topic(this, id); tTopic.setText("🧠 Tema: " + (t.isEmpty() ? "(sin tema: toca aquí)" : t) + "   ✏️");
+        counter.setText(popcorn || sessionTurns > 0 ? sessionTurns + "/" + Talk.SESSION_CAP + " auto" : "");
+        pop.setText(popcorn ? "⏸ Pausa" : "▶️ Auto"); pop.setBackground(Ui.round(popcorn ? Ui.PINK : Ui.CARD2, 16, this));
+    }
+    void topicDialog() {
+        EditText e = Ui.input(this, "Ej.: cómo ganar dinero con IA, relaciones, música urbana, salud mental, noticias…"); e.setText(Talk.topic(this, id));
+        LinearLayout l = Ui.col(this); l.setPadding(Ui.dp(this, 20), Ui.dp(this, 10), Ui.dp(this, 20), 0); l.addView(e, Ui.full());
+        new AlertDialog.Builder(this).setTitle("¿De qué platican en serio?").setView(l)
+            .setPositiveButton("Poner tema", (d, w) -> { String t = e.getText().toString().trim(); if (!t.isEmpty()) Talk.setTopic(this, id, t); refreshTalk(); })
+            .setNeutralButton("🎲 Que ellas elijan", (d, w) -> { Talk.setTopic(this, id, Research.pickTopic(this, Talk.topic(this, id))); refreshTalk(); })
+            .setNegativeButton("Cancelar", null).show();
+    }
     void togglePop() {
-        if (popcorn) { popcorn = false; pop.setAlpha(0.6f); return; }
-        popcorn = true; pop.setAlpha(1f); android.widget.Toast.makeText(this, "🍿 Platican entre ellas (" + Cfg.POPCORN_TURNS + " mensajes). Escribe cuando quieras", android.widget.Toast.LENGTH_SHORT).show();
+        if (popcorn) { popcorn = false; refreshTalk(); return; }
+        popcorn = true; sessionTurns = 0; final int my = ++autoGen; refreshTalk();
+        if (Talk.serious(this, id) && Talk.topic(this, id).isEmpty()) Talk.chooseTopic(this, id);
+        refreshTalk();
         new Thread(() -> {
-            List<String> mem = Store.members(this, id); String last = "";
-            for (int i = 0; i < Cfg.POPCORN_TURNS && popcorn; i++) {
-                while (busy && popcorn) sleep(500);
-                if (!popcorn) break;
-                JSONArray a = data(); if (a.length() > 0) last = a.optJSONObject(a.length() - 1).optString("from");
-                List<String> sh = new ArrayList<>(mem); Collections.shuffle(sh); String pick = sh.get(0); if (pick.equals(last) && sh.size() > 1) pick = sh.get(1);
-                Personas.P g = Personas.get(this, pick); typing(g);
+            List<String> mem = Store.members(this, id); int fails = 0; int roundTurns = 0; int roundFrom = data().length();
+            while (popcorn && my == autoGen && sessionTurns < Talk.SESSION_CAP) {
+                while (busy && popcorn) sleep(400);
+                if (!popcorn || my != autoGen) break;
+                JSONArray a = data(); String lastId = a.length() > 0 ? a.optJSONObject(a.length() - 1).optString("from") : "";
+                String him = pendingHim; pendingHim = null;
+                String pick;
+                if (him != null) { pick = pickSpeaker(mem, "", him); }
+                else { pick = pickSpeaker(mem, lastId, null); }
+                Personas.P g = Personas.get(this, pick); if (g == null) break;
+                typing(g);
+                String line = null, coach = "";
+                boolean research = Talk.serious(this, id);
                 try {
-                    List<Ai.Msg> hist = history(g); Ai.Msg lastM = hist.remove(hist.size() - 1);
-                    hist.add(new Ai.Msg("user", lastM.text + "\n\n(Modo palomitas: " + new Prefs(this).me() + " solo está leyendo. Platica con las otras del grupo: contéstale a alguna, saca chisme, tírale carrilla o cambia de tema, según sus relaciones. Solo tu mensaje.)"));
-                    String r = Engine.safe(Ai.complete(this, Personas.system(this, g, "grupo", id), hist, 300, false));
-                    sleep(900 + Math.min(2500, r.length() * 15)); if (!popcorn && busy) break; add(g.id, r, null);
-                } catch (Exception e) { break; }
-                runOnUiThread(this::render); sleep(800 + Engine.R.nextInt(1200));
+                    for (int attempt = 0; attempt < 3 && line == null; attempt++) {
+                        List<Ai.Msg> hist = history(g);
+                        String instr = Talk.instruction(this, id, him != null, "me".equals(lastId) ? "" : Engine.name(this, lastId));
+                        if (research) instr += Research.researchRules(this, g, roundTurns + 1);
+                        if (attempt > 0) instr += " (OJO: tu intento anterior le hablaba a " + new Prefs(this).me() + " o mencionaba que no contesta; NO lo hagas, habla solo con las demás del grupo.)";
+                        hist.add(new Ai.Msg("user", instr));
+                        String r = Ai.complete(this, Personas.system(this, g, "grupo", id, research), hist, research ? 450 : 320, research);
+                        if (research) { Research.Turn t = Research.parse(r); r = t.msg; coach = t.coach; } else r = Ai.clean(r);
+                        if (r.isEmpty()) continue;
+                        Engine.safe(r);
+                        boolean bad = him != null ? Talk.complainsSilence(r) : Talk.addressesHim(this, r);
+                        if (!bad) line = r;
+                    }
+                } catch (Exception e) { fails++; if (fails >= 3) { popcorn = false; runOnUiThread(() -> android.widget.Toast.makeText(this, "Se cortó la plática: " + e.getMessage(), android.widget.Toast.LENGTH_LONG).show()); } }
+                if (line != null) {
+                    fails = 0; sleep(500 + Math.min(2500, line.length() * 12));
+                    if (!popcorn || my != autoGen) break;
+                    add(g.id, line, null); sessionTurns++; roundTurns++;
+                    if (research && !coach.isEmpty() && !Guard.badOutput(coach) && !Talk.addressesHim(this, coach)) add(g.id, coach.replaceFirst("^IA de [^:]{2,20}:\\s*", ""), "coach");
+                    if (him == null && research) Talk.topicTick(this, id);
+                    if (research && roundTurns >= 6 && roundTurns % 6 == 0) { Research.extract(this, id, Talk.topic(this, id), roundFrom); roundFrom = data().length(); }
+                    Store.save(this);
+                }
+                runOnUiThread(() -> { render(); refreshTalk(); });
+                typing(null);
+                long wait = Talk.TURN_GAP_MIN + Engine.R.nextInt((int) Talk.TURN_GAP_VAR); long t0 = System.currentTimeMillis();
+                while (popcorn && my == autoGen && System.currentTimeMillis() - t0 < wait) sleep(300);
             }
-            popcorn = false; typing(null); runOnUiThread(() -> { pop.setAlpha(0.6f); render(); });
+            if (Talk.serious(this, id) && roundTurns >= 3) Research.extract(this, id, Talk.topic(this, id), roundFrom);
+            if (my == autoGen) {
+                boolean cap = sessionTurns >= Talk.SESSION_CAP; popcorn = false; typing(null);
+                runOnUiThread(() -> { refreshTalk(); if (cap) android.widget.Toast.makeText(this, "Llegaron al tope de " + Talk.SESSION_CAP + " mensajes de esta sesión (cuida tu cuota). Dale ▶️ para seguir", android.widget.Toast.LENGTH_LONG).show(); });
+            }
             for (String m : mem) if (Store.memPending(this, m) >= Cfg.MEM_EVERY) { Memory.maybeUpdate(getApplicationContext(), m, false); break; }
         }).start();
+    }
+    /** Siguiente en hablar: al azar, sin repetir a la última; si nombran a alguien con @Nombre, le toca a ella. */
+    String pickSpeaker(List<String> mem, String lastId, String mentionFrom) {
+        JSONArray a = data();
+        int look = mentionFrom != null ? 1 : 2;
+        for (int k = 0; k < look && a.length() - 1 - k >= 0; k++) {
+            String t = a.optJSONObject(a.length() - 1 - k).optString("text").toLowerCase();
+            for (String m : mem) { Personas.P p = Personas.get(this, m); if (p != null && t.contains("@" + p.nombre.toLowerCase()) && !m.equals(a.optJSONObject(a.length() - 1 - k).optString("from")) && Engine.R.nextInt(3) != 0) return m; }
+        }
+        List<String> sh = new ArrayList<>(mem); Collections.shuffle(sh); String pick = sh.get(0);
+        if (pick.equals(lastId) && sh.size() > 1) pick = sh.get(1);
+        return pick;
     }
     void giftDialog() {
         String[] n = new String[Social.GIFTS.length]; for (int i = 0; i < n.length; i++) n[i] = Social.GIFTS[i].emoji + "  " + Social.GIFTS[i].name + "   (+" + Social.GIFTS[i].pts + " 💗)";
@@ -154,12 +245,15 @@ public class ChatActivity extends Activity {
             busy = false; typing(null); runOnUiThread(this::render);
         }).start();
     }
-    List<Ai.Msg> history(Personas.P g) {
-        JSONArray a = data(); List<Ai.Msg> l = new ArrayList<>();
+    List<Ai.Msg> history(Personas.P g) { return historyOf(this, id, g); }
+    static List<Ai.Msg> historyOf(android.content.Context ctx, String id, Personas.P g) {
+        final boolean group = id.equals("grupo") || id.startsWith("g_");
+        JSONArray a = Store.chat(ctx, id); List<Ai.Msg> l = new ArrayList<>();
         for (int i = Math.max(0, a.length() - 24); i < a.length(); i++) {
             JSONObject m = a.optJSONObject(i); String f = m.optString("from");
-            if (f.equals(g.id)) l.add(new Ai.Msg("assistant", m.optString("text")));
-            else l.add(new Ai.Msg("user", group ? Engine.name(this, f) + ": " + m.optString("text") : m.optString("text")));
+            if ("coach".equals(m.optString("kind"))) l.add(new Ai.Msg("user", "🤖 IA de " + Engine.name(ctx, f) + " (coach): " + m.optString("text")));
+            else if (f.equals(g.id)) l.add(new Ai.Msg("assistant", m.optString("text")));
+            else l.add(new Ai.Msg("user", group ? ("topic".equals(m.optString("kind")) ? "" : Engine.name(ctx, f) + ": ") + m.optString("text") : m.optString("text")));
         }
         List<Ai.Msg> o = new ArrayList<>();
         for (Ai.Msg m : l) { if (!o.isEmpty() && o.get(o.size() - 1).role.equals(m.role)) { Ai.Msg p = o.remove(o.size() - 1); o.add(new Ai.Msg(m.role, p.text + "\n" + m.text)); } else o.add(m); }

@@ -57,3 +57,15 @@ Sin Gradle: aapt2 + javac + d8 + apksigner (mismo método que Kira AI).
 - 16 regalos gratis 🎁 → suben la afinidad (barra y nivel en su perfil); ella contesta y lo presume en su muro.
 - Tope diario de llamadas automáticas (120) para que alcance la cuota gratis.
 - Capturas del emulador en `screens-v2/` (dibujadas por la propia app en la build de prueba, porque el emulador sin GPU da screencap negro).
+
+## v2.1.0 — grupo de investigación + Tips / Hallazgos
+- Grupos: selector de tono en el encabezado 🎉 Desmadre / 🧠 Serio (se guarda por grupo) y campo de tema (escribirlo o 🎲 Que ellas elijan).
+- ▶️ Auto / ⏸ Pausa (incluye lo que hacía 🍿): platican solas mientras el chat está abierto, con puntitos y turnos cada ~6–10 s; tope 30 mensajes por sesión con contador «n/30 auto».
+- Regla dura en Auto (los dos tonos): no le hablan a Alfredo, no preguntan por qué no contesta ni le piden opinión. Va en el prompt y hay un filtro que regenera (hasta 3 intentos) o descarta esas líneas. Si él escribe, le contestan y luego siguen entre ellas.
+- 🧠 Serio = grupo de investigación: cada chica aporta desde su especialidad, cuestionan, combinan y cruzan ideas. Debajo de cada mensaje sale «🤖 IA de <nombre>», su coach (qué está bien, qué está débil, ¿se puede hacer gratis y desde el cel?, primer paso). Mensaje y coach salen en la misma llamada.
+- Lenguaje sencillo, sin tecnicismos ni servicios de paga; ideas gratis y desde el celular para su vida real.
+- Pestaña principal 💡 Tips / Hallazgos: tarjetas con título, resumen, chicas que la construyeron, tema y fecha, sacadas de la discusión (cada 6 turnos, al pausar y en la ronda de fondo). ✨ Nuevos (desde la última visita), ⭐ Me interesa → 🔎 Profundizar (grupo o privado), 🗑 descartar. Mantén presionada una tarjeta para ver de qué parte de la plática salió.
+- Temas de investigación en ⚙ Ajustes (por defecto: ganar dinero con IA, herramientas gratis, negocio de maquillaje, música urbana, tecnología/celular).
+- En segundo plano (cada ~3 h): una ronda de investigación (~4 turnos con coach) + tips, dentro del tope diario.
+- Los tips son ideas del modelo, sin internet: no son noticias verificadas (se avisa en el tablero).
+- El muro de publicaciones sigue en la pestaña 🏠 Muro.

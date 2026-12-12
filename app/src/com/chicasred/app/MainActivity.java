@@ -32,7 +32,7 @@ import java.util.List;
 public class MainActivity extends Activity {
     static final Handler MAIN = new Handler(Looper.getMainLooper());
     static final int PICK_ME = 51;
-    LinearLayout content, topBar, nav; ScrollView scroll; String tab = "inicio"; TextView status; String query = "";
+    LinearLayout content, topBar, nav; ScrollView scroll; String tab = "tips"; TextView status; String query = "";
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b); Ui.dark(this); Snap.install(getApplication());
@@ -53,6 +53,7 @@ public class MainActivity extends Activity {
             .setNegativeButton("No, salir", (d, w) -> finish()).show();
     }
     void start() {
+        if (getIntent().hasExtra("tab")) tab = getIntent().getStringExtra("tab");
         render();
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED && !new Prefs(this).flag("asked_notif", false)) {
             new Prefs(this).put("asked_notif", true); requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 3);
@@ -61,6 +62,7 @@ public class MainActivity extends Activity {
         if (!new Prefs(this).anyKey()) showStatus("Sin llaves: platican con Pollinations (lento). Pon tus llaves gratis en ⚙ Ajustes 🔑");
         refresh(false);
     }
+    @Override protected void onStop() { super.onStop(); TipsActivity.endVisit(this); }
     @Override protected void onResume() { super.onResume(); if (content != null && new Prefs(this).flag("gate_ok", false)) render(); }
     void showStatus(String s) { status.setText(s); status.setVisibility(s == null || s.isEmpty() ? View.GONE : View.VISIBLE); }
     void refresh(boolean manual) {
@@ -78,6 +80,7 @@ public class MainActivity extends Activity {
         int sy = scroll.getScrollY();
         renderNav(); topBar.removeAllViews(); content.removeAllViews();
         switch (tab) {
+            case "tips": top("Tips / Hallazgos 💡"); topBar.addView(icon("⚙️", "Ajustes", v -> Ui.go(this, new Intent(this, SettingsActivity.class)))); TipsActivity.render(this, content); break;
             case "explorar": top("Explorar"); renderExplore(); break;
             case "mensajes": top("Mensajes"); topBar.addView(icon("👥+", "Nuevo grupo", v -> newGroup())); renderChats(); break;
             case "perfil": top(new Prefs(this).me()); topBar.addView(icon("🔗", "Relaciones", v -> Ui.go(this, new Intent(this, RelActivity.class)))); topBar.addView(icon("⚙️", "Ajustes", v -> Ui.go(this, new Intent(this, SettingsActivity.class)))); renderMe(); break;
@@ -98,7 +101,7 @@ public class MainActivity extends Activity {
     void top(String t) { topBar.addView(Ui.text(this, t, 22, Ui.TXT, true), Ui.weight()); }
     void renderNav() {
         nav.removeAllViews();
-        String[][] items = {{"inicio", "🏠", "Inicio"}, {"explorar", "🔍", "Explorar"}, {"nuevo", "➕", "Publicar"}, {"mensajes", "💬", "Mensajes"}, {"perfil", "👤", "Perfil"}};
+        String[][] items = {{"tips", "💡", "Tips"}, {"inicio", "🏠", "Muro"}, {"explorar", "🔍", "Explorar"}, {"mensajes", "💬", "Mensajes"}, {"perfil", "👤", "Perfil"}};
         for (String[] t : items) {
             FrameLayout f = new FrameLayout(this);
             View ic;

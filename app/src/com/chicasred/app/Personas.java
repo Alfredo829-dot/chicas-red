@@ -58,7 +58,8 @@ final class Personas {
     }
     /** modo: "dm", "grupo", "post", "comentario", "historia". Se agrega SOLO contexto de la app; la personalidad va tal cual. */
     static String system(Context c, P p, String modo) { return system(c, p, modo, null); }
-    static String system(Context c, P p, String modo, String chatId) {
+    static String system(Context c, P p, String modo, String chatId) { return system(c, p, modo, chatId, false); }
+    static String system(Context c, P p, String modo, String chatId, boolean serio) {
         Prefs pr = new Prefs(c); String me = pr.me();
         StringBuilder s = new StringBuilder(p.sys.replace("Alfredo", me));
         if (p.moods != null && p.moods.length() > 0) {
@@ -77,6 +78,7 @@ final class Personas {
             for (String id : mem) { P x = get(c, id); if (x != null && !x.id.equals(p.id)) n.append(n.length() > 0 ? ", " : "").append(x.nombre); }
             s.append(" En este grupo («").append(Store.groupName(c, chatId)).append("») están: ").append(n).append(" y ").append(me).append(".");
         }
+        if (serio) s.append(" MODO SERIO: aunque tu personalidad y tu forma de hablar siguen igual, esta plática es seria y con sustancia: opiniones con razones, desacuerdos con argumentos, preguntas entre ustedes. Nada de relajo, carrilla, albures ni coqueteo.");
         s.append(social(c, p, me));
         if (!modo.equals("dm")) s.append(" Aquí no hay bloques extra ni regalos técnicos: solo el texto de la publicación o comentario.");
         if (pr.adult()) { if (!p.adult.isEmpty()) s.append("\n").append(p.adult.replace("Alfredo", me)); }

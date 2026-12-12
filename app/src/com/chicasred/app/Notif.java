@@ -41,7 +41,7 @@ final class Notif {
     }
     public static class DmJob extends JobService {
         @Override public boolean onStartJob(JobParameters p) {
-            new Thread(() -> { try { if (new Prefs(this).anyKey() && Store.spend(this, 1)) Engine.dmFirst(this); } catch (Exception ignored) { } jobFinished(p, false); }).start();
+            new Thread(() -> { try { if (new Prefs(this).anyKey()) { int n = Research.backgroundRound(this); Research.notifTips(this, n); if (Engine.R.nextInt(2) == 0 && Store.spend(this, 1)) Engine.dmFirst(this); } } catch (Exception ignored) { } jobFinished(p, false); }).start();
             return true;
         }
         @Override public boolean onStopJob(JobParameters p) { return false; }

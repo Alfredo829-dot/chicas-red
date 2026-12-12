@@ -50,6 +50,11 @@ public class SettingsActivity extends Activity {
         });
         root.addView(ad);
         note("Nada con menores, nada juvenil, nada sin consentimiento. Fotos solo de lugares y cosas, nunca de cuerpos.");
+        sec("🔬 Grupo de investigación");
+        EditText rt = Ui.input(this, "Un tema por línea"); rt.setText(p.str("research_topics", Research.DEFAULT_TOPICS)); rt.setMinLines(3); root.addView(rt, Ui.full());
+        TextView srt = Ui.btn(this, "💾 Guardar temas", 0xFF2E2350); srt.setOnClickListener(v -> { p.put("research_topics", rt.getText().toString().trim()); Toast.makeText(this, "Temas guardados ✅", Toast.LENGTH_SHORT).show(); });
+        root.addView(srt, Ui.m(Ui.wrap(), this, 0, 6, 0, 0));
+        note("Las chicas investigan estos temas en modo 🧠 Serio (o «Que ellas elijan»). Cada chica aporta desde su especialidad y su IA coach le corrige. Los tips salen de su discusión. En segundo plano (cada ~3 h) hacen una ronda solas, dentro del tope diario gratis.");
         sec("📰 Red social");
         CheckBox au = new CheckBox(this); au.setText("Que publiquen solas al abrir la app (máx. 1 vez cada 30 min)"); au.setTextColor(Ui.TXT); au.setChecked(p.flag("auto", true)); au.setOnCheckedChangeListener((c, on) -> p.put("auto", on)); root.addView(au);
         CheckBox fo = new CheckBox(this); fo.setText("Fotos en sus publicaciones (Pollinations, gratis)"); fo.setTextColor(Ui.TXT); fo.setChecked(p.flag("fotos", true)); fo.setOnCheckedChangeListener((c, on) -> p.put("fotos", on)); root.addView(fo);

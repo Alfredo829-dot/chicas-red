@@ -29,7 +29,7 @@ final class Store {
     }
     private static void ensure() {
         try {
-            for (String k : new String[]{"posts", "stories", "group", "activity", "follows"}) if (!st.has(k)) st.put(k, new JSONArray());
+            for (String k : new String[]{"posts", "stories", "group", "activity", "follows", "tips"}) if (!st.has(k)) st.put(k, new JSONArray());
             for (String k : new String[]{"chats", "groups", "mem", "memN", "relPair", "relMe", "aff", "gifts", "unread", "budget", "meta"}) if (!st.has(k)) st.put(k, new JSONObject());
             if (!st.has("lastGen")) st.put("lastGen", 0L);
             if (!st.has("crowd")) st.put("crowd", 0);
@@ -43,6 +43,7 @@ final class Store {
     static JSONArray posts(Context c) { return get(c).optJSONArray("posts"); }
     static JSONArray stories(Context c) { return get(c).optJSONArray("stories"); }
     static JSONArray group(Context c) { return get(c).optJSONArray("group"); }
+    static JSONArray tips(Context c) { return get(c).optJSONArray("tips"); }
     static JSONObject obj(Context c, String k) { return get(c).optJSONObject(k); }
 
     // ---------- chats (1:1 por id de chica, grupos por id "grupo" o "g_xxx") ----------
