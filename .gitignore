@@ -1,0 +1,4 @@
+app/apk-out/
+app/apk-out-test/
+*.apk
+*.idsig
