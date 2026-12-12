@@ -1,0 +1,30 @@
+←
+Ajustes ⚙️
+👤 Tu nombre
+Alfredo
+💾 Guardar nombre
+🧠 Llaves de Groq (cerebro principal)
+Llave 1: gsk_…
+💾
+✖
+Llave 2 (vacía)
+💾
+Llave 3 (vacía)
+💾
+Sacar llave gratis ↗
+🧪 Probar
+✨ Llaves de Gemini (respaldo + voz 🔊)
+Llave 1: AQ.A…
+💾
+✖
+Llave 2 (vacía)
+💾
+Llave 3 (vacía)
+💾
+Sacar llave gratis ↗
+🧪 Probar
+Se guardan cifradas solo en este cel (Android Keystore). Nunca van en la app ni en internet salvo para hablar con Groq/Gemini. Si una llave se topa (429) o falla, pasa sola a la siguiente. Sin llaves usan Pollinations (gratis, más lento).
+🔞 Modo +18
+Modo +18 (texto entre adultos, sin fotos sexuales)
+Nada con menores, nada juvenil, nada sin consentimiento. Fotos solo de lugares y cosas, nunca de cuerpos.
+📰 Red social
