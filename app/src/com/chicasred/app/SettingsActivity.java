@@ -74,7 +74,7 @@ public class SettingsActivity extends Activity {
             final String kn = Prefs.keyName(prov, i); String cur = p.secret(kn);
             LinearLayout r = Ui.row(this);
             EditText e = Ui.input(this, cur.isEmpty() ? "Llave " + (i + 1) + " (vacía)" : "Llave " + (i + 1) + ": " + Prefs.mask(cur));
-            e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD); e.setTextSize(14); e.setSingleLine(true); e.setTag("key_" + kn);
+            e.setSingleLine(true); e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD); e.setTransformationMethod(android.text.method.PasswordTransformationMethod.getInstance()); e.setTextSize(14); e.setTag("key_" + kn);
             r.addView(e, Ui.weight());
             TextView s = Ui.text(this, "💾", 22, Ui.TXT, false); s.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 4), 0); s.setTag("save_" + kn);
             s.setOnClickListener(v -> { String val = e.getText().toString(); if (val.trim().isEmpty()) return; boolean ok = p.setSecret(kn, val); Toast.makeText(this, ok ? "Llave guardada 🔒" : "No se pudo guardar", Toast.LENGTH_SHORT).show(); render(); });
