@@ -152,16 +152,29 @@ final class Ai {
     static final String VISION_PROMPT = "Describe esta foto en español en 2 o 3 frases concretas: qué se ve, lugar, ropa, ambiente, colores, objetos, expresión, si hay texto. Si hay personas, NO adivines identidad ni edad exacta; si alguien parece menor de edad, dilo con la frase EXACTA 'POSIBLE MENOR'. Nada de juicios, solo lo que se ve.";
     static final String[] GROQ_VISION = {"qwen/qwen3.8-27b", "meta-llama/llama-4-scout-17b-16e-instruct"};
     /** Las chicas "ven" la foto: Groq visión → Gemini → Pollinations. Devuelve descripción o "" si nadie pudo. */
-    static String vision(Context c, byte[] jpeg) {
+    static String vision(Context c, byte[] jpeg) { return vision(c, jpeg, VISION_PROMPT, 900, false); }
+    /** geminiFirst: la Araña prueba primero Gemini (llaves rotando), luego Groq, luego Pollinations (sin llave). */
+    static String vision(Context c, byte[] jpeg, String prompt, int maxTok, boolean geminiFirst) {
         Prefs p = new Prefs(c); String b64 = android.util.Base64.encodeToString(jpeg, android.util.Base64.NO_WRAP);
+        String t = geminiFirst ? visGemini(p, b64, prompt, maxTok) : visGroq(p, b64, prompt, maxTok);
+        if (!t.isEmpty()) return t;
+        t = geminiFirst ? visGroq(p, b64, prompt, maxTok) : visGemini(p, b64, prompt, maxTok);
+        if (!t.isEmpty()) return t;
+        if (!cooling("pollivis")) { try { t = visionOpenai(POLLI, null, "openai", b64, prompt, maxTok); if (!t.isEmpty()) { last = "Pollinations visión"; return t; } } catch (Err e) { cool("pollivis", 120_000L); } }
+        return "";
+    }
+    private static String visGroq(Prefs p, String b64, String prompt, int maxTok) {
         for (String k : order("groq", p.keys("groq"))) {
             if (cooling("k" + sha(k))) continue;
             for (String m : GROQ_VISION) {
                 if (cooling("v" + sha(k) + m)) continue;
-                try { String t = visionOpenai(GROQ, k, m, b64); if (!t.isEmpty()) { last = "Groq visión " + m; return t; } }
+                try { String t = visionOpenai(GROQ, k, m, b64, prompt, maxTok); if (!t.isEmpty()) { last = "Groq visión " + m; return t; } }
                 catch (Err e) { if (e.status == 401 || e.status == 403) { cool("k" + sha(k), 10 * 60_000L); break; } cool("v" + sha(k) + m, e.status == 429 ? 60_000L : 30 * 60_000L); }
             }
         }
+        return "";
+    }
+    private static String visGemini(Prefs p, String b64, String prompt, int maxTok) {
         for (String k : order("gemini", p.keys("gemini"))) {
             if (cooling("k" + sha(k))) continue;
             for (String m : GEM_MODELS) {
@@ -169,8 +182,8 @@ final class Ai {
                 try {
                     JSONObject b = new JSONObject().put("contents", new JSONArray().put(new JSONObject().put("role", "user").put("parts", new JSONArray()
                             .put(new JSONObject().put("inline_data", new JSONObject().put("mime_type", "image/jpeg").put("data", b64)))
-                            .put(new JSONObject().put("text", VISION_PROMPT)))));
-                    b.put("generationConfig", new JSONObject().put("temperature", 0.4).put("maxOutputTokens", 900));
+                            .put(new JSONObject().put("text", prompt)))));
+                    b.put("generationConfig", new JSONObject().put("temperature", 0.4).put("maxOutputTokens", maxTok));
                     Map<String, String> h = new HashMap<>(); h.put("x-goog-api-key", k);
                     int[] st = {0}; String r = http(GEM + "/models/" + m + ":generateContent", h, b.toString(), 45000, st);
                     if (st[0] == 401 || st[0] == 403) { cool("k" + sha(k), 10 * 60_000L); break; }
@@ -181,15 +194,14 @@ final class Ai {
                 } catch (Exception e) { cool("v" + sha(k) + m, 60_000L); }
             }
         }
-        if (!cooling("pollivis")) { try { String t = visionOpenai(POLLI, null, "openai", b64); if (!t.isEmpty()) return t; } catch (Err e) { cool("pollivis", 120_000L); } }
         return "";
     }
-    private static String visionOpenai(String url, String key, String model, String b64) throws Err {
+    private static String visionOpenai(String url, String key, String model, String b64, String prompt, int maxTok) throws Err {
         try {
-            JSONArray content = new JSONArray().put(new JSONObject().put("type", "text").put("text", VISION_PROMPT))
+            JSONArray content = new JSONArray().put(new JSONObject().put("type", "text").put("text", prompt))
                     .put(new JSONObject().put("type", "image_url").put("image_url", new JSONObject().put("url", "data:image/jpeg;base64," + b64)));
             JSONObject b = new JSONObject().put("model", model).put("messages", new JSONArray().put(new JSONObject().put("role", "user").put("content", content))).put("temperature", 0.4);
-            if (!url.equals(POLLI)) b.put("max_completion_tokens", 900);
+            if (!url.equals(POLLI)) b.put("max_completion_tokens", maxTok);
             if (model.contains("qwen")) b.put("reasoning_format", "hidden");
             Map<String, String> h = new HashMap<>(); if (key != null) h.put("Authorization", "Bearer " + key);
             int[] st = {0}; String r = http(url, h, b.toString(), 50000, st);

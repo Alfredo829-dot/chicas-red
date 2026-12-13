@@ -88,6 +88,13 @@ final class Img {
         try (FileOutputStream o = new FileOutputStream(dest)) { bm.compress(Bitmap.CompressFormat.JPEG, 88, o); }
         MEM.evictAll(); return dest.getAbsolutePath();
     }
+    /** JPEG para leer capturas de pantalla (máx. 1280 px para que se alcance a leer el texto). */
+    static byte[] forScreen(Context c, String path) {
+        try { Bitmap bm = decode(read(new java.io.FileInputStream(path)), 1600); float sc = Math.min(1f, 1280f / Math.max(bm.getWidth(), bm.getHeight()));
+            if (sc < 1f) bm = Bitmap.createScaledBitmap(bm, Math.round(bm.getWidth() * sc), Math.round(bm.getHeight() * sc), true);
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream(); bm.compress(Bitmap.CompressFormat.JPEG, 85, bo); return bo.toByteArray(); }
+        catch (Exception e) { return null; }
+    }
     /** JPEG chiquito (máx. 640 px) para el modelo de visión. */
     static byte[] forVision(Context c, String path) {
         try { Bitmap bm = decode(read(new java.io.FileInputStream(path)), 1280); float sc = Math.min(1f, 640f / Math.max(bm.getWidth(), bm.getHeight()));

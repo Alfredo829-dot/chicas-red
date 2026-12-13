@@ -39,7 +39,11 @@ public class TipsActivity {
             Ui.go(a, new Intent(a, ChatActivity.class).putExtra("id", gid).putExtra("auto", true));
         });
         act.addView(go, Ui.weight()); content.addView(act, Ui.full());
-        TextView note = Ui.text(a, "💡 Ideas sacadas de lo que discuten las chicas (con su IA coach). Vienen del conocimiento del modelo, sin internet: no son noticias verificadas.", 12, Ui.DIM, false);
+        LinearLayout act2 = Ui.row(a); act2.setPadding(Ui.dp(a, 12), 0, Ui.dp(a, 12), Ui.dp(a, 6));
+        TextView sp = Ui.btn(a, "🕷️ Araña (captura)", 0xFF2E2350); sp.setOnClickListener(v -> Ui.go(a, new Intent(a, SpiderActivity.class)));
+        TextView sh = Ui.btn(a, "🛡️ ¿Me están manipulando?", 0xFF2E2350); sh.setOnClickListener(v -> Ui.go(a, new Intent(a, ShieldActivity.class)));
+        act2.addView(sp, Ui.m(Ui.weight(), a, 0, 0, 6, 0)); act2.addView(sh, Ui.weight()); content.addView(act2, Ui.full());
+        TextView note = Ui.text(a, "💡 Ideas que salen de la discusión entre varias chicas, cada una desde su especialidad. Etiquetas: ✅ verificado (con fuente que puedes abrir), 🧪 hipótesis (hay que probarla), ❓ suposición (depende de algo que no sabemos).", 12, Ui.DIM, false);
         note.setPadding(Ui.dp(a, 14), 0, Ui.dp(a, 14), Ui.dp(a, 6)); content.addView(note, Ui.full());
         int shown = 0;
         for (int i = tips.length() - 1; i >= 0; i--) {
@@ -65,13 +69,19 @@ public class TipsActivity {
         if (nw) { TextView n = Ui.text(a, "NUEVO", 11, 0xFFFFFFFF, true); n.setBackground(Ui.round(Ui.PINK, 8, a)); n.setPadding(Ui.dp(a, 6), Ui.dp(a, 1), Ui.dp(a, 6), Ui.dp(a, 1)); top.addView(n, Ui.m(Ui.wrap(), a, 6, 0, 0, 0)); }
         TextView d = Ui.text(a, when(t.optLong("t")), 12, Ui.DIM, false); d.setGravity(Gravity.END); top.addView(d, Ui.weight());
         c.addView(top, Ui.full());
-        c.addView(Ui.text(a, t.optString("title"), 17.5f, Ui.TXT, true), Ui.m(Ui.full(), a, 0, 6, 0, 4));
+        c.addView(Ui.text(a, ("spider".equals(t.optString("kind")) ? "🕷️ Respuesta chida: " : "") + t.optString("title"), 17.5f, Ui.TXT, true), Ui.m(Ui.full(), a, 0, 6, 0, 4));
+        if (t.optString("photo").length() > 0 && new java.io.File(t.optString("photo")).exists()) { android.widget.ImageView th = new android.widget.ImageView(a); th.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP); th.setBackground(Ui.round(Ui.CARD2, 10, a)); th.setClipToOutline(true); Img.file(a, t.optString("photo"), th, 400); c.addView(th, Ui.m(Ui.lp(Ui.dp(a, 110), Ui.dp(a, 110)), a, 0, 0, 0, 6)); }
         TextView s = Ui.text(a, t.optString("summary"), 14.5f, 0xFFE6DDF7, false); s.setTextIsSelectable(true); c.addView(s, Ui.full());
+        JSONArray pts = t.optJSONArray("points");
+        if (pts != null) for (int i = 0; i < pts.length(); i++) { JSONObject q = pts.optJSONObject(i); TextView pt = Ui.text(a, lblIcon(q.optString("tipo")) + " " + q.optString("txt"), 13.5f, 0xFFE6DDF7, false); c.addView(pt, Ui.m(Ui.full(), a, 0, 4, 0, 0)); }
+        c.addView(labelRow(a, t), Ui.m(Ui.full(), a, 0, 8, 0, 0));
         JSONArray who = t.optJSONArray("who"); LinearLayout w = Ui.row(a);
-        StringBuilder names = new StringBuilder();
-        if (who != null) for (int i = 0; i < who.length(); i++) { Personas.P p = Personas.get(a, who.optString(i)); if (p == null) continue; w.addView(Ui.face(a, p, 24), Ui.m(Ui.lp(Ui.dp(a, 24), Ui.dp(a, 24)), a, i == 0 ? 0 : -6, 0, 0, 0)); names.append(names.length() > 0 ? ", " : "").append(p.nombre); }
-        w.addView(Ui.text(a, "  Lo construyeron: " + names, 12.5f, Ui.DIM, false), Ui.weight());
-        c.addView(w, Ui.m(Ui.full(), a, 0, 8, 0, 6));
+        TextView lc = Ui.text(a, "Lo construyeron (cada una desde su especialidad):", 12, Ui.DIM, false); c.addView(lc, Ui.m(Ui.full(), a, 0, 8, 0, 2));
+        LinearLayout faces = Ui.row(a); LinearLayout lines = Ui.col(a);
+        if (who != null) for (int i = 0; i < who.length(); i++) { Personas.P p = Personas.get(a, who.optString(i)); if (p == null) continue; faces.addView(Ui.face(a, p, 24), Ui.m(Ui.lp(Ui.dp(a, 24), Ui.dp(a, 24)), a, i == 0 ? 0 : -6, 0, 0, 0));
+            lines.addView(Ui.text(a, p.nombre + " · " + Research.specBadge(p.id), 12, Ui.CYAN, false), Ui.full()); }
+        w.addView(faces, Ui.wrap()); w.addView(lines, Ui.m(Ui.weight(), a, 8, 0, 0, 0));
+        c.addView(w, Ui.m(Ui.full(), a, 0, 0, 0, 6));
         LinearLayout b = Ui.row(a);
         boolean star = t.optBoolean("star");
         TextView st = Ui.btn(a, star ? "★ Te interesa" : "⭐ Me interesa", star ? 0xFF6D28D9 : 0xFF2E2350);
@@ -84,6 +94,22 @@ public class TipsActivity {
         c.addView(b, Ui.full());
         c.setOnLongClickListener(v -> { new AlertDialog.Builder(a).setTitle("De dónde salió").setMessage(t.optString("excerpt")).setPositiveButton("Cerrar", null).show(); return true; });
         return c;
+    }
+
+    static String lblIcon(String l) { return "verificado".equals(l) ? "✅" : "suposicion".equals(l) ? "❓" : "🧪"; }
+    static String lblName(String l) { return "verificado".equals(l) ? "✅ verificado" : "suposicion".equals(l) ? "❓ suposición" : "🧪 hipótesis"; }
+    static View labelRow(MainActivity a, JSONObject t) {
+        String l = t.optString("lbl", "hipotesis"); LinearLayout r = Ui.col(a);
+        TextView chip = Ui.text(a, lblName(l), 12.5f, 0xFFFFFFFF, true);
+        chip.setBackground(Ui.round("verificado".equals(l) ? 0xFF15803D : "suposicion".equals(l) ? 0xFF4B5563 : 0xFFB45309, 10, a)); chip.setPadding(Ui.dp(a, 8), Ui.dp(a, 2), Ui.dp(a, 8), Ui.dp(a, 2));
+        LinearLayout row = Ui.row(a); row.addView(chip, Ui.wrap()); r.addView(row, Ui.full());
+        String u = t.optString("src_url");
+        if ("verificado".equals(l) && !u.isEmpty()) {
+            TextView lk = Ui.text(a, "🔗 Fuente: " + t.optString("src_title") + " (abrir)", 12.5f, Ui.CYAN, false); lk.setPaintFlags(lk.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+            lk.setOnClickListener(v -> { try { a.startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(u))); } catch (Exception e) { Toast.makeText(a, u, Toast.LENGTH_LONG).show(); } });
+            r.addView(lk, Ui.m(Ui.full(), a, 0, 4, 0, 0));
+        } else if ("verificado".equals(l)) r.addView(Ui.text(a, "🔗 Fuente: lo que se ve en tu captura", 12.5f, Ui.DIM, false), Ui.m(Ui.full(), a, 0, 4, 0, 0));
+        return r;
     }
 
     static void deepen(MainActivity a, JSONObject t) {

@@ -69,3 +69,12 @@ Sin Gradle: aapt2 + javac + d8 + apksigner (mismo método que Kira AI).
 - En segundo plano (cada ~3 h): una ronda de investigación (~4 turnos con coach) + tips, dentro del tope diario.
 - Los tips son ideas del modelo, sin internet: no son noticias verificadas (se avisa en el tablero).
 - El muro de publicaciones sigue en la pestaña 🏠 Muro.
+
+## v2.2.0
+- 12 especialidades (una por chica, en código; personas y avatares intactos): Mora 🎯 Clarificadora de decisión propia · Brisa ✂️ Reductora de carga innecesaria · Kira 📣 Amplificadora de señal interna · Nieve 🛡️ Protectora de margen personal · Yatziriy 📊 Ordenadora de prioridad real · Aline 🔇 Eliminadora de ruido decisional · Renata 📌 Fijadora de criterio propio · Vale 🔑 Convertidora de duda en acción mínima · Luna 🎧 Recuperadora de atención · Lía 🧩 Sintetizadora de resultado personal · Rosa 🧱 Bloqueadora de dilución · Mili Bestial 🔒 Cerradora de ciclo personal.
+- Coach "🤖 IA de X" con 4 filtros (quiere / carga / control / cierre) en máx. 3 renglones; escenarios solo si hay dinero.
+- Etiquetas en cada tip: ✅ verificado (solo con fuente real: Wikipedia en español sin llave, con cita comprobada y link), 🧪 hipótesis, ❓ suposición.
+- Respuestas concentradas (máx. 2 frases), sin "primer paso", tips con ≥2 chicas, tips viejos sin etiqueta se limpian (⭐ se conservan).
+- 🛡️ ¿Me están manipulando? (solo defensivo, 12 patrones). Regla dura: las chicas nunca usan esas tácticas.
+- 🕷️ Araña: Compartir captura → Chicas Red (o galería). Visión gratis (Gemini primero, luego Groq/Pollinations), las chicas discuten y sale una tarjeta "respuesta chida" en Tips. Sin accesibilidad ni captura de pantalla del sistema.
+- SIN PROBAR: esta versión se compiló y firmó pero no se probó ni en emulador ni en celular real.

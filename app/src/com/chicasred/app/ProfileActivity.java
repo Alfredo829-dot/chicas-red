@@ -42,6 +42,7 @@ public class ProfileActivity extends Activity {
         if (Store.follows(this, g.id)) { TextView fy = Ui.text(this, "Te sigue", 11.5f, Ui.DIM, true); fy.setBackground(Ui.round(Ui.CARD2, 6, this)); fy.setPadding(Ui.dp(this, 6), Ui.dp(this, 1), Ui.dp(this, 6), Ui.dp(this, 1)); nr.addView(fy, Ui.m(Ui.wrap(), this, 8, 0, 0, 0)); }
         info.addView(nr);
         info.addView(Ui.text(this, g.vibe, 13.5f, g.colorInt(), true));
+        if (Research.spec(g.id) != null) info.addView(Ui.text(this, "Especialidad: " + Research.specBadge(g.id), 13, Ui.CYAN, true), Ui.m(Ui.full(), this, 0, 4, 0, 0));
         info.addView(Ui.text(this, g.bio, 14.5f, Ui.TXT, false), Ui.m(Ui.full(), this, 0, 4, 0, 6));
         // relación + afinidad
         int af = Store.aff(this, g.id); String rel = Store.relMe(this, g.id);

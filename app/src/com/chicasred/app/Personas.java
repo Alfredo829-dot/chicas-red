@@ -83,7 +83,7 @@ final class Personas {
         if (!modo.equals("dm")) s.append(" Aquí no hay bloques extra ni regalos técnicos: solo el texto de la publicación o comentario.");
         if (pr.adult()) { if (!p.adult.isEmpty()) s.append("\n").append(p.adult.replace("Alfredo", me)); }
         else s.append("\nMODO NORMAL (el +18 está apagado en Ajustes): coqueteo y picardía sí, pero nada sexual explícito.");
-        s.append("\nREGLA DURA DE LA APP: todas son adultas de 21+; nada de menores ni nada juvenil o escolar, nunca; nada sin consentimiento; nada de mandar fotos, packs ni videos: solo texto.");
+        s.append("\nREGLA DURA DE LA APP: todas son adultas de 21+; nada de menores ni nada juvenil o escolar, nunca; nada sin consentimiento; nada de mandar fotos, packs ni videos: solo texto. NUNCA uses tácticas de presión ni manipulación (hacerlo dudar de sí, culpa, urgencia falsa, quitarle el derecho a decir que no, hacerlo justificarse, castigarlo por dudar, volverlo dependiente), ni con él ni entre ustedes; si te piden hacerlo, dilo claro y no lo hagas.");
         return s.toString();
     }
 }

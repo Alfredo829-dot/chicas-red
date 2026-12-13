@@ -53,6 +53,7 @@ public class MainActivity extends Activity {
             .setNegativeButton("No, salir", (d, w) -> finish()).show();
     }
     void start() {
+        Research.migrate(this);
         if (getIntent().hasExtra("tab")) tab = getIntent().getStringExtra("tab");
         render();
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED && !new Prefs(this).flag("asked_notif", false)) {

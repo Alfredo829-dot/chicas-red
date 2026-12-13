@@ -68,7 +68,7 @@ public class ChatActivity extends Activity {
             Personas.P cg = Personas.get(this, from); LinearLayout cr = Ui.row(this);
             LinearLayout cb = Ui.col(this); cb.setPadding(Ui.dp(this, 10), Ui.dp(this, 6), Ui.dp(this, 10), Ui.dp(this, 6));
             cb.setBackground(Ui.stroke(0xFF0E1A24, Ui.CYAN, 12, this));
-            cb.addView(Ui.text(this, "🤖 IA de " + (cg == null ? from : cg.nombre), 12, Ui.CYAN, true));
+            cb.addView(Ui.text(this, "🤖 IA de " + (cg == null ? from : cg.nombre) + (cg == null ? "" : "  ·  " + Research.specName(cg.id)), 12, Ui.CYAN, true));
             TextView ct = Ui.text(this, m.optString("text"), 13.5f, 0xFFD6F6FF, false); ct.setTextIsSelectable(true); cb.addView(ct, Ui.full());
             cr.addView(cb, Ui.m(Ui.weight(), this, 44, 0, 28, 0)); return cr;
         }
@@ -77,7 +77,7 @@ public class ChatActivity extends Activity {
         LinearLayout b = Ui.col(this); b.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8));
         boolean gift = "gift".equals(m.optString("kind"));
         b.setBackground(gift ? Ui.stroke(0xFF2A1240, Ui.PINK, 16, this) : Ui.round(mine ? 0xFF3A1550 : Ui.CARD, 16, this));
-        if (!mine && group && g != null) b.addView(Ui.text(this, g.nombre, 13, g.colorInt(), true));
+        if (!mine && group && g != null) { LinearLayout nm = Ui.row(this); nm.addView(Ui.text(this, g.nombre, 13, g.colorInt(), true)); if (Talk.serious(this, id)) nm.addView(Ui.text(this, "  " + Research.specBadge(g.id), 11, Ui.DIM, false)); b.addView(nm, Ui.full()); }
         TextView t = Ui.text(this, m.optString("text"), gift ? 18 : 16, Ui.TXT, false); t.setTextIsSelectable(true); b.addView(t, Ui.full());
         LinearLayout foot = Ui.row(this); foot.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
         if (g != null) { TextView sp = Ui.text(this, "🔊", 17, Ui.TXT, false); sp.setPadding(0, Ui.dp(this, 2), Ui.dp(this, 12), 0); sp.setContentDescription("Oír");
