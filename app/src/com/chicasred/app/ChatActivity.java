@@ -42,7 +42,7 @@ public class ChatActivity extends Activity {
         sc = new ScrollView(this); list = Ui.col(this); list.setPadding(Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 8)); sc.addView(list);
         root.addView(sc, new LinearLayout.LayoutParams(-1, 0, 1f));
         LinearLayout bar = Ui.row(this); bar.setPadding(Ui.dp(this, 8), Ui.dp(this, 6), Ui.dp(this, 8), Ui.dp(this, 8));
-        EditText et = Ui.input(this, group ? "Mensaje al grupo… (@Nombre pa’ que conteste ella)" : "Mensaje para " + girl.nombre + "…"); et.setMaxLines(5);
+        EditText et = Ui.input(this, group ? Persona.anyMale(this) ? "Mensaje al grupo… (@Nombre pa’ que conteste)" : "Mensaje al grupo… (@Nombre pa’ que conteste ella)" : "Mensaje para " + girl.nombre + "…"); et.setMaxLines(5);
         bar.addView(et, Ui.weight());
         TextView send = Ui.text(this, "➤", 26, Ui.PINK, true); send.setPadding(Ui.dp(this, 12), 0, Ui.dp(this, 6), 0); send.setContentDescription("Enviar"); bar.addView(send);
         send.setOnClickListener(v -> { String t = et.getText().toString().trim(); if (t.isEmpty() || busy) return; et.setText(""); send(t); });
@@ -55,7 +55,7 @@ public class ChatActivity extends Activity {
     JSONArray data() { return Store.chat(this, id); }
     void render() {
         list.removeAllViews(); JSONArray a = data();
-        if (a.length() == 0) { TextView e = Ui.text(this, group ? "Salúdalas 😏  o prende 🍿 y mira cómo platican entre ellas" : "Escríbele a " + girl.nombre + " 💬  o mándale un 🎁", 15, Ui.DIM, false); e.setGravity(Gravity.CENTER); e.setPadding(0, Ui.dp(this, 30), 0, 0); list.addView(e, Ui.full()); }
+        if (a.length() == 0) { TextView e = Ui.text(this, group ? Persona.anyMale(this) ? "Saluda 😏  o prende 🍿 y mira cómo platican" : "Salúdalas 😏  o prende 🍿 y mira cómo platican entre ellas" : "Escríbele a " + girl.nombre + " 💬  o mándale un 🎁", 15, Ui.DIM, false); e.setGravity(Gravity.CENTER); e.setPadding(0, Ui.dp(this, 30), 0, 0); list.addView(e, Ui.full()); }
         for (int i = 0; i < a.length(); i++) list.addView(bubble(a.optJSONObject(i)), Ui.m(Ui.full(), this, 0, 3, 0, 3));
         dots = typingRow(); dots.setVisibility(View.GONE); list.addView(dots);
         sc.post(() -> sc.fullScroll(View.FOCUS_DOWN));
@@ -152,7 +152,7 @@ public class ChatActivity extends Activity {
         LinearLayout l = Ui.col(this); l.setPadding(Ui.dp(this, 20), Ui.dp(this, 10), Ui.dp(this, 20), 0); l.addView(e, Ui.full());
         new AlertDialog.Builder(this).setTitle("¿De qué platican en serio?").setView(l)
             .setPositiveButton("Poner tema", (d, w) -> { String t = e.getText().toString().trim(); if (!t.isEmpty()) Talk.setTopic(this, id, t); refreshTalk(); })
-            .setNeutralButton("🎲 Que ellas elijan", (d, w) -> { Talk.setTopic(this, id, Research.pickTopic(this, Talk.topic(this, id))); refreshTalk(); })
+            .setNeutralButton(Persona.anyMale(this) ? "🎲 Que ellos elijan" : "🎲 Que ellas elijan", (d, w) -> { Talk.setTopic(this, id, Research.pickTopic(this, Talk.topic(this, id))); refreshTalk(); })
             .setNegativeButton("Cancelar", null).show();
     }
     void togglePop() {

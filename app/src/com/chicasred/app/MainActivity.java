@@ -68,7 +68,7 @@ public class MainActivity extends Activity {
     void showStatus(String s) { status.setText(s); status.setVisibility(s == null || s.isEmpty() ? View.GONE : View.VISIBLE); }
     void refresh(boolean manual) {
         if (Engine.running) { if (manual) Toast.makeText(this, "Ya están en eso ⏳", Toast.LENGTH_SHORT).show(); return; }
-        showStatus("Las chicas andan activas… ✨");
+        showStatus(Persona.anyMale(this) ? "Andan activos por aquí… ✨" : "Las chicas andan activas… ✨");
         new Thread(() -> {
             String r = Engine.maybeRun(this, manual, () -> MAIN.post(this::render));
             MAIN.post(() -> { showStatus(null); if (r != null) Toast.makeText(this, r, Toast.LENGTH_LONG).show(); render(); });
@@ -148,7 +148,7 @@ public class MainActivity extends Activity {
 
     // ---------------- EXPLORAR ----------------
     void renderExplore() {
-        EditText q = Ui.input(this, "🔍 Buscar chica…"); q.setText(query); q.setSingleLine(true);
+        EditText q = Ui.input(this, Persona.anyMale(this) ? "🔍 Buscar personaje…" : "🔍 Buscar chica…"); q.setText(query); q.setSingleLine(true);
         content.addView(q, Ui.m(Ui.full(), this, 12, 4, 12, 10));
         LinearLayout res = Ui.col(this); content.addView(res, Ui.full());
         q.addTextChangedListener(new TextWatcher() { public void beforeTextChanged(CharSequence s, int a, int b, int c) { } public void onTextChanged(CharSequence s, int a, int b, int c) { } public void afterTextChanged(Editable s) { query = s.toString(); explore(res); } });
