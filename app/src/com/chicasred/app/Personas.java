@@ -85,6 +85,7 @@ final class Personas {
         if (pr.adult()) { if (!p.adult.isEmpty()) s.append("\n").append(p.adult.replace("Alfredo", me).replace("+18", "+21")); s.append(Adult.block(c, p, modo, serio)); }
         else s.append("\nMODO NORMAL (el +21 está apagado): coqueteo y picardía sí, pero nada sexual explícito.");
         s.append(Habla.block(c, p, modo, "grupo".equals(modo)));
+        s.append(Shots.block(c, modo, chatId, serio));
         s.append(Names.note(c));
         s.append("\nREGLA DURA DE LA APP: todas son adultas de 21+; nada de menores ni nada juvenil o escolar, nunca; nada sin consentimiento; nada de mandar fotos, packs ni videos: solo texto. NUNCA uses tácticas de presión ni manipulación (hacerlo dudar de sí, culpa, urgencia falsa, quitarle el derecho a decir que no, hacerlo justificarse, castigarlo por dudar, volverlo dependiente), ni con él ni entre ustedes; si te piden hacerlo, dilo claro y no lo hagas.");
         return s.toString();

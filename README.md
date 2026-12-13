@@ -100,3 +100,8 @@ Sin Gradle: aapt2 + javac + d8 + apksigner (mismo método que Kira AI).
 - ✏️ Cambiar nombre en el perfil de cada chica (máx. 20 caracteres, no vacío) y botón para volver al nombre original. El nombre nuevo se guarda en el cel y se usa en todos lados y en los prompts. Id, foto, voz, especialidad y memoria no cambian.
 - +21 más sucio: en caliente, sin filtro y brutal el prompt pide hablar sucio, crudo y directo, con jerga mexicana y groserías, y trae una lista de frases prohibidas (mi amor, corazones, poemas, con todo respeto, pedir permiso, disculpas…). Si la respuesta sale cursi o rechazada, se reintenta con el siguiente proveedor. Igual en el grupo y «liguen entre ustedes». Fuera del +21 nada cambia.
 - SIN PROBAR: no se probó ni en emulador ni en celular real.
+
+## v2.6.0
+- Banco curado de ejemplos few-shot (sin fine-tune): 152 de habla humana y 125 hot (+21), escritos a mano en español mexicano e inspirados en una muestra chica de datasets públicos. Ver CREDITS.md.
+- En cada mensaje privado o de grupo se inyectan 3 a 5 ejemplos al azar que encajen con lo último que se dijo; los hot solo con el +21 prendido y según el nivel. Van como guía de estilo, no para repetir. No se usan en modo serio ni en publicaciones.
+- SIN PROBAR.
