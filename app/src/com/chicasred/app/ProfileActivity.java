@@ -1,4 +1,5 @@
 package com.chicasred.app;
+import android.widget.EditText;
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -73,6 +74,12 @@ public class ProfileActivity extends Activity {
         if (!mem.isEmpty()) { TextView mt = Ui.text(this, mem, 13.5f, Ui.DIM, false); mt.setVisibility(View.GONE); info.addView(mt); mind.setOnClickListener(v -> mt.setVisibility(mt.getVisibility() == View.GONE ? View.VISIBLE : View.GONE)); }
         TextView mb = Ui.btn(this, "💭 Lo que recuerdo de ti (ver / editar)", 0xFF2E2350); mb.setOnClickListener(v -> Ui.go(this, new android.content.Intent(this, MemoryActivity.class).putExtra("id", g.id)));
         info.addView(mb, Ui.m(Ui.full(), this, 0, 10, 0, 0));
+        LinearLayout nb = Ui.row(this);
+        TextView rn = Ui.btn(this, "✏️ Cambiar nombre", 0xFF2E2350); rn.setOnClickListener(v -> renameDialog());
+        nb.addView(rn, Ui.m(Ui.weight(), this, 0, 0, 6, 0));
+        if (Names.renamed(this, g)) { TextView rs = Ui.btn(this, "↩ Nombre original", 0xFF2E2350); rs.setOnClickListener(v -> { Names.reset(this, g); render(); }); nb.addView(rs, Ui.weight()); }
+        info.addView(nb, Ui.m(Ui.full(), this, 0, 10, 0, 0));
+        if (Names.renamed(this, g)) info.addView(Ui.text(this, "Nombre original: " + g.orig, 12, Ui.DIM, false), Ui.m(Ui.full(), this, 0, 2, 0, 0));
         root.addView(info, Ui.full());
         View sep = new View(this); sep.setBackgroundColor(0xFF1C1430); root.addView(sep, Ui.m(Ui.lp(-1, Ui.dp(this, 1)), this, 0, 10, 0, 2));
         GridLayout grid = new GridLayout(this); grid.setColumnCount(3);
@@ -98,4 +105,10 @@ public class ProfileActivity extends Activity {
         catch (Exception e) { Toast.makeText(this, "No pude usar esa foto", Toast.LENGTH_SHORT).show(); }
     }
     @Override public void finish() { super.finish(); Ui.back(this); }
+    void renameDialog() {
+        EditText e = Ui.input(this, "Nuevo nombre (máx. 20 letras)"); e.setText(g.nombre); e.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(Names.MAX)});
+        new AlertDialog.Builder(this).setTitle("✏️ Cambiar nombre de " + g.nombre).setView(e).setMessage("Se usa en todos lados. Su foto, voz, especialidad y memoria no cambian.")
+            .setPositiveButton("Guardar", (d, w) -> { String n = Names.clean(e.getText().toString()); if (n.isEmpty()) { Toast.makeText(this, "El nombre no puede quedar vacío", Toast.LENGTH_SHORT).show(); return; } Names.set(this, g, n); render(); })
+            .setNeutralButton("↩ Nombre original", (d, w) -> { Names.reset(this, g); render(); }).setNegativeButton("Cancelar", null).show();
+    }
 }

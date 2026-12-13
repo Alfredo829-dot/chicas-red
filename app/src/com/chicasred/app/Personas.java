@@ -13,7 +13,7 @@ import java.util.List;
 /** Las 12 chicas: se cargan de assets/personas.json (prompts copiados tal cual de sus repos; ver tools/make_personas.py). */
 final class Personas {
     static final class P {
-        String id, nombre, vibe, color, voz, bio, sys, adult, avatar; int edad; JSONArray moods;
+        String id, nombre, orig, vibe, color, voz, bio, sys, adult, avatar; int edad; JSONArray moods;
         int colorInt() { try { return android.graphics.Color.parseColor(color); } catch (Exception e) { return 0xFFFF4ECD; } }
     }
     static final class Voice { String id, nombre, desc; }
@@ -33,6 +33,7 @@ final class Personas {
                 list.add(p);
             }
         } catch (Exception e) { throw new RuntimeException(e); }
+        Names.apply(c);
         return list;
     }
     static P get(Context c, String id) { for (P p : all(c)) if (p.id.equals(id)) return p; return null; }
@@ -61,7 +62,7 @@ final class Personas {
     static String system(Context c, P p, String modo, String chatId) { return system(c, p, modo, chatId, false); }
     static String system(Context c, P p, String modo, String chatId, boolean serio) {
         Prefs pr = new Prefs(c); String me = pr.me();
-        StringBuilder s = new StringBuilder(p.sys.replace("Alfredo", me));
+        StringBuilder s = new StringBuilder(Names.fix(c, p.sys.replace("Alfredo", me)));
         if (p.moods != null && p.moods.length() > 0) {
             try { JSONObject m = p.moods.getJSONObject(Calendar.getInstance().get(Calendar.DAY_OF_YEAR) % p.moods.length()); s.append("\n").append(m.getString("txt")); } catch (Exception ignored) { }
         }
@@ -84,6 +85,7 @@ final class Personas {
         if (pr.adult()) { if (!p.adult.isEmpty()) s.append("\n").append(p.adult.replace("Alfredo", me).replace("+18", "+21")); s.append(Adult.block(c, p, modo, serio)); }
         else s.append("\nMODO NORMAL (el +21 está apagado): coqueteo y picardía sí, pero nada sexual explícito.");
         s.append(Habla.block(c, p, modo, "grupo".equals(modo)));
+        s.append(Names.note(c));
         s.append("\nREGLA DURA DE LA APP: todas son adultas de 21+; nada de menores ni nada juvenil o escolar, nunca; nada sin consentimiento; nada de mandar fotos, packs ni videos: solo texto. NUNCA uses tácticas de presión ni manipulación (hacerlo dudar de sí, culpa, urgencia falsa, quitarle el derecho a decir que no, hacerlo justificarse, castigarlo por dudar, volverlo dependiente), ni con él ni entre ustedes; si te piden hacerlo, dilo claro y no lo hagas.");
         return s.toString();
     }

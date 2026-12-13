@@ -95,3 +95,8 @@ Sin Gradle: aapt2 + javac + d8 + apksigner (mismo método que Kira AI).
 - +21: 4º nivel «brutal» para todas; menú 🔥 en el chat con reto caliente, roleplay en texto (elige lugar), confesiones en el grupo y fantasías en privado; lista de fantasías y gustos de cada una en Ajustes.
 - Te escriben primero más seguido: revisión cada ~1 h, rotando chicas, nunca de 1 a 8 AM, frecuencia poco/normal/mucho (por defecto mucho), usando sus recuerdos y sin reclamar que no contestas.
 - SIN PROBAR: no se probó ni en emulador ni en celular real.
+
+## v2.5.0
+- ✏️ Cambiar nombre en el perfil de cada chica (máx. 20 caracteres, no vacío) y botón para volver al nombre original. El nombre nuevo se guarda en el cel y se usa en todos lados y en los prompts. Id, foto, voz, especialidad y memoria no cambian.
+- +21 más sucio: en caliente, sin filtro y brutal el prompt pide hablar sucio, crudo y directo, con jerga mexicana y groserías, y trae una lista de frases prohibidas (mi amor, corazones, poemas, con todo respeto, pedir permiso, disculpas…). Si la respuesta sale cursi o rechazada, se reintenta con el siguiente proveedor. Igual en el grupo y «liguen entre ustedes». Fuera del +21 nada cambia.
+- SIN PROBAR: no se probó ni en emulador ni en celular real.

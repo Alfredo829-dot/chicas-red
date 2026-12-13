@@ -112,7 +112,7 @@ final class Ai {
             if (cooling("k" + sha(k))) continue;
             for (String m : adult ? GROQ_ADULT : GROQ_MODELS) {
                 if (cooling("m" + sha(k) + m)) continue;
-                try { String t = openai(GROQ, k, m, sys, msgs, max, json); if (adult && !json && Adult.refused(t)) { if (soft == null) soft = t; continue; } last = "Groq " + m; return t; }
+                try { String t = openai(GROQ, k, m, sys, msgs, max, json); if (adult && !json && (Adult.refused(t) || Adult.cheesy(ctx, t))) { if (soft == null) soft = t; continue; } last = "Groq " + m; return t; }
                 catch (Err e) { lastErr = e;
                     if (e.status == 401 || e.status == 403) { cool("k" + sha(k), 10 * 60_000L); break; }
                     if (e.status == 429) { cool("m" + sha(k) + m, 60_000L); continue; }
@@ -123,7 +123,7 @@ final class Ai {
             if (cooling("k" + sha(k))) continue;
             for (String m : GEM_MODELS) {
                 if (cooling("m" + sha(k) + m)) continue;
-                try { String t = gemini(k, m, sys, msgs, max, json, adult); if (adult && !json && Adult.refused(t)) { if (soft == null) soft = t; continue; } last = "Gemini " + m; return t; }
+                try { String t = gemini(k, m, sys, msgs, max, json, adult); if (adult && !json && (Adult.refused(t) || Adult.cheesy(ctx, t))) { if (soft == null) soft = t; continue; } last = "Gemini " + m; return t; }
                 catch (Err e) { lastErr = e;
                     if (e.status == 401 || e.status == 403 || e.status == 400) { cool("k" + sha(k), 10 * 60_000L); break; }
                     if (e.status == 429) { cool("m" + sha(k) + m, 60_000L); continue; }
@@ -131,7 +131,7 @@ final class Ai {
             }
         }
         if (!cooling("polli")) {
-            try { String t = openai(POLLI, null, "openai", sys, msgs, max, false); if (adult && !json && Adult.refused(t)) { if (soft == null) soft = t; } else { last = "Pollinations"; return t; } }
+            try { String t = openai(POLLI, null, "openai", sys, msgs, max, false); if (adult && !json && (Adult.refused(t) || Adult.cheesy(ctx, t))) { if (soft == null) soft = t; } else { last = "Pollinations"; return t; } }
             catch (Err e) { lastErr = e; if (e.status == 429 || e.status == 402) cool("polli", 60_000L); }
         }
         if (soft != null) { last = "respuesta suave de todos los modelos"; return soft; }
