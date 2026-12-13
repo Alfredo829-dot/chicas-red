@@ -163,23 +163,34 @@ final class Engine {
     }
 
     /** Una chica le escribe primero a Alfredo. Devuelve su id o null. Tope diario. */
+    /** v2.4 frecuencia: poco / normal / mucho (por defecto mucho). {máx por día, horas mínimas entre una y otra} */
+    static String dmFreq(Context c) { String f = new Prefs(c).str("dm_freq", "mucho"); return f.equals("poco") || f.equals("normal") ? f : "mucho"; }
+    static int dmCap(Context c) { String f = dmFreq(c); return f.equals("poco") ? 3 : f.equals("normal") ? 6 : 12; }
+    static long dmGap(Context c) { String f = dmFreq(c); return (f.equals("poco") ? 4 : f.equals("normal") ? 2 : 1) * 3600_000L - 10 * 60_000L; }
+    static boolean quietHours() { int h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY); return h >= 1 && h < 8; }
+
+    /** Una chica le escribe primero a Alfredo. Devuelve su id o null. Tope diario según frecuencia, rotando chicas, sin horas de descanso 1–8 AM. */
     static String dmFirst(Context c) {
-        if (Store.dmFirstToday(c) >= Cfg.DM_FIRST_PER_DAY) return null;
+        if (quietHours()) return null;
+        if (Store.dmFirstToday(c) >= dmCap(c)) return null;
         long lastDm = Store.get(c).optLong("lastDmFirst", 0);
-        if (System.currentTimeMillis() - lastDm < Cfg.DM_FIRST_GAP) return null;
+        if (System.currentTimeMillis() - lastDm < dmGap(c)) return null;
+        String lastGirl = Store.get(c).optString("lastDmGirl", "");
         List<Personas.P> all = new ArrayList<>(Personas.all(c)); Collections.shuffle(all);
         all.sort((x, y) -> Integer.compare(score(c, y) + R.nextInt(30), score(c, x) + R.nextInt(30)));
-        Personas.P g = all.get(0);
-        String me = new Prefs(c).me();
+        Personas.P g = all.get(0); if (g.id.equals(lastGirl) && all.size() > 1) g = all.get(1);
+        String me = new Prefs(c).me(); boolean adult = new Prefs(c).adult();
         List<Ai.Msg> h = new ArrayList<>(); JSONArray a = Store.chat(c, g.id);
         StringBuilder ctx = new StringBuilder();
         for (int i = Math.max(0, a.length() - 6); i < a.length(); i++) { JSONObject m = a.optJSONObject(i); ctx.append(name(c, m.optString("from"))).append(": ").append(m.optString("text")).append("\n"); }
         h.add(new Ai.Msg("user", (ctx.length() > 0 ? "Así quedó su último chat:\n" + ctx + "\n" : "Todavía no han platicado por privado.\n")
-                + "Ahora TÚ le escribes primero a " + me + " por privado, de la nada, como amiga real: por algo que viste en la red, un chisme del grupo, algo que recuerdas de él, o porque se te antojó. 1 o 2 mensajes cortos. Solo el texto."));
+                + "Ahora TÚ le escribes primero a " + me + " por privado, de la nada, como amiga real: usa lo que RECUERDAS de él (datos, momentos juntos, chistes internos, lo que le gusta) para hacer un recuerdo, una indirecta" + (adult ? " o un coqueteo subido de tono según el nivel +21" : " o coquetear suave") + ", por algo que viste en la red o un chisme del grupo. 1 o 2 mensajes cortos, con tu estilo. "
+                + "NUNCA le reclames que no contesta, que está callado o que no te escribe; si no ha contestado, sigue como si nada con algo nuevo. Solo el texto."));
         try {
             String t = safe(Ai.complete(c, Personas.system(c, g, "dm"), h, 220, false));
+            if (Talk.complainsSilence(t)) return null;
             Store.addMsg(c, g.id, g.id, t, null); Store.setUnread(c, g.id, Store.unread(c, g.id) + 1);
-            Store.dmFirstInc(c); Store.get(c).put("lastDmFirst", System.currentTimeMillis()); Store.save(c);
+            Store.dmFirstInc(c); Store.get(c).put("lastDmFirst", System.currentTimeMillis()); Store.get(c).put("lastDmGirl", g.id); Store.save(c);
             Notif.dm(c, g, t);
             return g.id;
         } catch (Exception e) { return null; }

@@ -56,6 +56,12 @@ public class SettingsActivity extends Activity {
         root.addView(lv, Ui.m(Ui.full(), this, 0, 4, 0, 4));
         CheckBox ag = new CheckBox(this); ag.setText("😈 En el grupo, que también liguen y sean explícitas entre ellas (solo con +21 prendido, también en Auto)"); ag.setTextColor(Ui.TXT); ag.setChecked(Adult.groupOn(this));
         ag.setOnCheckedChangeListener((c, on) -> Adult.setGroup(this, on)); root.addView(ag);
+        TextView bf = Ui.btn(this, "💋 Ver fantasías y gustos de cada una (+21)", 0xFF2E2350); bf.setOnClickListener(v -> {
+            if (!p.adult()) { Toast.makeText(this, "Primero prende el +21", Toast.LENGTH_SHORT).show(); return; }
+            bf.setText("⏳ Preguntándoles…"); final android.content.Context app = getApplicationContext();
+            new Thread(() -> { StringBuilder sb = new StringBuilder(); for (Personas.P g : Personas.all(app)) sb.append(g.nombre).append(" (").append(g.edad).append(") · ").append(Adult.dyn(g.id)).append("\n").append(Plus.fantasy(app, g)).append("\n\n");
+                final String txt = sb.toString().trim(); runOnUiThread(() -> { bf.setText("💋 Ver fantasías y gustos de cada una (+21)"); new AlertDialog.Builder(this).setTitle("💋 Fantasías y gustos (+21, solo texto)").setMessage(txt).setPositiveButton("Cerrar", null).show(); }); }).start(); });
+        root.addView(bf, Ui.m(Ui.wrap(), this, 0, 6, 0, 0));
         note("También puedes prenderlo desde el chat escribiendo «prende el +21» y apagarlo con «apaga el +21». Si un modelo gratis se niega, se reintenta con otro.");
         note("Nada con menores, nada juvenil, nada sin consentimiento. Fotos solo de lugares y cosas, nunca de cuerpos.");
         sec("🔬 Grupo de investigación");
@@ -66,7 +72,13 @@ public class SettingsActivity extends Activity {
         sec("📰 Red social");
         CheckBox au = new CheckBox(this); au.setText("Que publiquen solas al abrir la app (máx. 1 vez cada 30 min)"); au.setTextColor(Ui.TXT); au.setChecked(p.flag("auto", true)); au.setOnCheckedChangeListener((c, on) -> p.put("auto", on)); root.addView(au);
         CheckBox fo = new CheckBox(this); fo.setText("Fotos en sus publicaciones (Pollinations, gratis)"); fo.setTextColor(Ui.TXT); fo.setChecked(p.flag("fotos", true)); fo.setOnCheckedChangeListener((c, on) -> p.put("fotos", on)); root.addView(fo);
-        CheckBox nt = new CheckBox(this); nt.setText("Que me escriban primero con notificación (máx. " + Cfg.DM_FIRST_PER_DAY + " al día, revisa cada ~3 h)"); nt.setTextColor(Ui.TXT); nt.setChecked(p.flag("notif", true)); nt.setOnCheckedChangeListener((c, on) -> { p.put("notif", on); Notif.schedule(this); }); root.addView(nt);
+        sec("💌 Que te escriban primero");
+        LinearLayout fq = Ui.row(this);
+        for (String[] f : new String[][]{{"poco", "Poco"}, {"normal", "Normal"}, {"mucho", "Mucho"}}) { final String fk = f[0]; TextView b = Ui.text(this, f[1], 13.5f, Ui.TXT, true); b.setPadding(Ui.dp(this, 12), Ui.dp(this, 6), Ui.dp(this, 12), Ui.dp(this, 6));
+            b.setBackground(Ui.round(Engine.dmFreq(this).equals(fk) ? Ui.PINK : Ui.CARD2, 14, this)); b.setOnClickListener(v -> { p.put("dm_freq", fk); render(); }); fq.addView(b, Ui.m(Ui.wrap(), this, 0, 0, 6, 0)); }
+        root.addView(fq, Ui.m(Ui.full(), this, 0, 4, 0, 4));
+        note("Revisan cada ~1 h, rotando chicas, y usan lo que recuerdan de ti. Nunca entre 1 y 8 AM. Poco ≈ 3 al día, normal ≈ 6, mucho ≈ 12.");
+        CheckBox nt = new CheckBox(this); nt.setText("Que me escriban primero con notificación"); nt.setTextColor(Ui.TXT); nt.setChecked(p.flag("notif", true)); nt.setOnCheckedChangeListener((c, on) -> { p.put("notif", on); Notif.schedule(this); }); root.addView(nt);
         note("Cada 🔄 gasta máx. ~5 llamadas (1 publicación + historia, 2 comentarios, a veces un DM). Tope automático: " + Cfg.DAILY_AUTO_CALLS + " llamadas al día; lo que tú escribes en chats no cuenta. Tu foto: 1 llamada de visión + 3–4 comentarios.");
         sec("🔊 Voces");
         note("Mili 22 mexicana: Vale, Luna, Mora, Rosa, Kira, Aline, Mili Bestial\nLía 24 fresa: Lía, Nieve\nRenata 25 norteña: Renata, Brisa, Yatziriy\nSi tu llave es de otro proyecto de Google, la voz se crea sola una vez por llave.");

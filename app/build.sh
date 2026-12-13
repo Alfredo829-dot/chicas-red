@@ -4,7 +4,7 @@
 #   TEST=1 ./build.sh     → /tmp/ChicasRed-<VER>-test-solo-emulador.apk (logs de voz; NO subir)
 set -euo pipefail
 cd "$(dirname "$0")"
-VER=${VER:-2.3.0}; CODE=${CODE:-5}
+VER=${VER:-2.4.0}; CODE=${CODE:-6}
 TC=/workspace/panel-cel/toolchain
 export JAVA_HOME=$TC/jdk-17.0.20.1+1; export PATH=$JAVA_HOME/bin:$PATH
 BT=$TC/sdk/build-tools/36.0.0; AJ=$TC/sdk/platforms/android-36/android.jar

@@ -36,6 +36,7 @@ public class ChatActivity extends Activity {
         top.addView(tt, Ui.weight());
         if (group) { pop = Ui.text(this, "▶️ Auto", 15, Ui.TXT, true); pop.setPadding(Ui.dp(this, 10), Ui.dp(this, 6), Ui.dp(this, 10), Ui.dp(this, 6)); pop.setContentDescription("Auto"); pop.setBackground(Ui.round(Ui.CARD2, 16, this)); pop.setOnClickListener(v -> togglePop()); top.addView(pop); }
         else { TextView gift = Ui.text(this, "🎁", 24, Ui.TXT, false); gift.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0); gift.setContentDescription("Regalo"); gift.setOnClickListener(v -> giftDialog()); top.addView(gift); }
+        { TextView hot = Ui.text(this, "🔥", 22, Ui.TXT, false); hot.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 8), 0); hot.setContentDescription("+21"); hot.setOnClickListener(v -> plusMenu()); top.addView(hot); }
         root.addView(top, Ui.full());
         if (group) root.addView(talkBar(), Ui.full());
         sc = new ScrollView(this); list = Ui.col(this); list.setPadding(Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 8)); sc.addView(list);
@@ -221,6 +222,31 @@ public class ChatActivity extends Activity {
         List<String> sh = new ArrayList<>(mem); Collections.shuffle(sh); String pick = sh.get(0);
         if (pick.equals(lastId) && sh.size() > 1) pick = sh.get(1);
         return pick;
+    }
+    /** v2.4: menú +21 (solo con el +21 prendido). */
+    void plusMenu() {
+        if (!new Prefs(this).adult()) { android.widget.Toast.makeText(this, "Primero prende el +21: escribe «prende el +21» o ve a ⚙️ Ajustes", android.widget.Toast.LENGTH_LONG).show(); return; }
+        java.util.List<String> o = new java.util.ArrayList<>();
+        o.add("😈 Reto caliente"); o.add("🎭 Roleplay (elegir lugar)");
+        if (group) o.add("🤫 Ronda de confesiones"); else o.add("💋 Sus fantasías y gustos");
+        new AlertDialog.Builder(this).setTitle("🔥 +21 · " + Adult.levelName(Adult.level(this))).setItems(o.toArray(new String[0]), (d, w) -> {
+            int k = w; if (k == 1) { scenarioDialog(); return; }
+            String ins;
+            if (k == 0) ins = group ? "(+21 · RETO CALIENTE) Propón un reto caliente, atrevido y juguetón, en texto, para otra del grupo o para él, con tu estilo y la intensidad elegida. Corto." : "(+21 · RETO CALIENTE) Mándale un reto caliente, atrevido y juguetón, en texto, con tu estilo y la intensidad elegida. Corto.";
+            else if (group) ins = "(+21 · RONDA DE CONFESIONES) Confiesa a las demás, en texto y con tu estilo, un pensamiento sucio o una fantasía tuya entre adultos. Corto, y pregúntale a otra qué confiesa ella.";
+            else ins = "(+21) Cuéntale, en texto y con tu estilo, tus fantasías y lo que más te gusta (tus gustos), según la intensidad elegida. Corto y directo.";
+            inject(ins);
+        }).show();
+    }
+    void scenarioDialog() {
+        String[] sc = {"🏨 Un hotel de lujo", "🏖️ La playa de noche", "🚗 En el carro estacionado", "🌧️ Una cabaña con lluvia", "🎉 Una fiesta donde nadie los ve", "💼 La jefa y su empleado", "🏋️ El gimnasio después de cerrar", "🔥 Dominación y sumisión"};
+        new AlertDialog.Builder(this).setTitle("🎭 Escenario de roleplay (texto, entre adultos)").setItems(sc, (d, w) -> inject("(+21 · ROLEPLAY EN TEXTO) Empieza un roleplay de texto entre adultos en este escenario: " + sc[w] + ". Todos adultos de 21+. Narra y actúa con tu estilo y la intensidad elegida. Corto para arrancar.")).show();
+    }
+    /** Mete una instrucción como si fuera su mensaje y ellas responden en personaje. */
+    void inject(String ins) {
+        List<Personas.P> who = new ArrayList<>();
+        if (group) { List<String> mem = Store.members(this, id); Collections.shuffle(mem); for (int i = 0; i < Math.min(3, mem.size()); i++) who.add(Personas.get(this, mem.get(i))); } else who.add(girl);
+        add("me", ins.replaceFirst("^\\(\\+21[^)]*\\)\\s*", "🔥 "), "topic"); render(); reply(who);
     }
     void giftDialog() {
         String[] n = new String[Social.GIFTS.length]; for (int i = 0; i < n.length; i++) n[i] = Social.GIFTS[i].emoji + "  " + Social.GIFTS[i].name + "   (+" + Social.GIFTS[i].pts + " 💗)";

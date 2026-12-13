@@ -87,3 +87,11 @@ Sin Gradle: aapt2 + javac + d8 + apksigner (mismo método que Kira AI).
 - Con el +21 prendido, si un modelo se niega o suaviza, se reintenta con el siguiente (Qwen → Kimi → gpt-oss → Gemini → Pollinations). Llaves solo en Ajustes.
 - El filtro de menores sigue igual.
 - SIN PROBAR: no se probó ni en emulador ni en celular real.
+
+## v2.4.0
+- Memoria por chica más completa (datos, momentos, chistes internos, gustos, lo que siente), con tope de ~1100 caracteres, y pantalla «💭 Lo que recuerdo de ti» para ver, editar, actualizar o borrar (botón en su perfil).
+- En el grupo, cada chica recuerda lo último de su chat privado y lo trae con indirectas, carrilla o celos; lo íntimo lo dice con discreción salvo que el +21 y la opción «entre ellas» estén prendidos.
+- Habla más libre y personalidad más marcada: voz, muletillas y opiniones propias por chica, mensajes cortos, sin frases de asistente.
+- +21: 4º nivel «brutal» para todas; menú 🔥 en el chat con reto caliente, roleplay en texto (elige lugar), confesiones en el grupo y fantasías en privado; lista de fantasías y gustos de cada una en Ajustes.
+- Te escriben primero más seguido: revisión cada ~1 h, rotando chicas, nunca de 1 a 8 AM, frecuencia poco/normal/mucho (por defecto mucho), usando sus recuerdos y sin reclamar que no contestas.
+- SIN PROBAR: no se probó ni en emulador ni en celular real.

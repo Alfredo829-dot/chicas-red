@@ -35,13 +35,15 @@ final class Notif {
     static void schedule(Context c) {
         JobScheduler js = c.getSystemService(JobScheduler.class);
         if (!new Prefs(c).flag("notif", true)) { js.cancel(7); return; }
-        if (js.getPendingJob(7) != null) return;
+        JobInfo prev = js.getPendingJob(7); if (prev != null && prev.getIntervalMillis() <= 3600_000L) return;
         js.schedule(new JobInfo.Builder(7, new ComponentName(c, DmJob.class)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                .setPeriodic(3 * 3600_000L, 30 * 60_000L).setPersisted(false).build());
+                .setPeriodic(3600_000L, 15 * 60_000L).setPersisted(false).build());
     }
     public static class DmJob extends JobService {
         @Override public boolean onStartJob(JobParameters p) {
-            new Thread(() -> { try { if (new Prefs(this).anyKey()) { int n = Research.backgroundRound(this); Research.notifTips(this, n); if (Engine.R.nextInt(2) == 0 && Store.spend(this, 1)) Engine.dmFirst(this); } } catch (Exception ignored) { } jobFinished(p, false); }).start();
+            new Thread(() -> { try { if (new Prefs(this).anyKey()) { int hr = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY); boolean quiet = hr >= 1 && hr < 8;
+                    if (!quiet && System.currentTimeMillis() - Store.get(this).optLong("lastRound", 0) > 3 * 3600_000L) { Store.get(this).put("lastRound", System.currentTimeMillis()); Store.save(this); int n = Research.backgroundRound(this); Research.notifTips(this, n); }
+                    if (!quiet && Store.spend(this, 1)) Engine.dmFirst(this); } } catch (Exception ignored) { } jobFinished(p, false); }).start();
             return true;
         }
         @Override public boolean onStopJob(JobParameters p) { return false; }

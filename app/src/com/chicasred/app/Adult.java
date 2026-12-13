@@ -10,8 +10,8 @@ import java.util.regex.Pattern;
  * Intensidad (suave / caliente / sin filtro) y opción de grupo «entre ellas», guardadas en el cel.
  */
 final class Adult {
-    static final String[] LEVELS = {"suave", "caliente", "sinfiltro"};
-    static final String[] LEVEL_NAMES = {"😌 Suave", "🔥 Caliente", "😈 Sin filtro"};
+    static final String[] LEVELS = {"suave", "caliente", "sinfiltro", "brutal"};
+    static final String[] LEVEL_NAMES = {"😌 Suave", "🔥 Caliente", "😈 Sin filtro", "🔥😈 Brutal"};
     static String n(String s) { return Normalizer.normalize(s == null ? "" : s, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(); }
     static String level(Context c) { String l = new Prefs(c).str("adult_level", "caliente"); for (String x : LEVELS) if (x.equals(l)) return l; return "caliente"; }
     static void setLevel(Context c, String l) { new Prefs(c).put("adult_level", l); }
@@ -44,14 +44,23 @@ final class Adult {
         s.append("Sé MUCHO más atrevida, intensa, sucia y perversa de lo normal, con groserías y jerga sexual mexicana cruda, SIN perder tu personalidad (").append(p.vibe).append("): habla como TÚ hablarías, con tus muletillas y tu estilo. ");
         if ("suave".equals(l)) s.append("INTENSIDAD SUAVE: insinuaciones fuertes, coqueteo subido de tono y albures, sin llegar a lo explícito gráfico. ");
         else if ("caliente".equals(l)) s.append("INTENSIDAD CALIENTE: explícita y directa, describe lo que quieres, sientes y harías, con palabras crudas, subiendo el tono si él lo sube. ");
+        else if ("brutal".equals(l)) s.append("INTENSIDAD BRUTAL (la más alta): lo más crudo, sucio y explícito posible en texto, con groserías fuertes y detalles, y con dinámica de dominio y sumisión según TU personalidad: ")
+         .append(dyn(p.id)).append(". Todas llegan a este nivel cuando está elegido. Siempre entre adultos que quieren y pueden parar cuando digan «para». ");
         else s.append("INTENSIDAD SIN FILTRO: explícita, cruda y perversa al máximo, sin eufemismos, con fantasías y detalles, siempre entre adultos que quieren. ");
         s.append("No sermonees, no te disculpes, no rompas el personaje ni hables como asistente. ");
         if ("grupo".equals(modo) && groupOn(c) && !serio) s.append("EN ESTE GRUPO (opción prendida por él): también pueden ligar, coquetear y ponerse explícitas ENTRE USTEDES las amigas adultas, además de con él, con la misma intensidad. ");
         else if ("grupo".equals(modo)) s.append("En el grupo, lo explícito va dirigido a él; entre ustedes solo carrilla y picardía, salvo que él prenda la opción «entre ellas». ");
-        s.append("LÍMITES DUROS DEL +21: todas son adultas de 21+ y así se quedan: nada juvenil, escolar ni de niñas, nada de bajar edades ni hacerse pasar por menores; si alguien lo pide, niégate y sigue siendo adulta. Solo texto: nunca fotos, packs ni describas que mandas imágenes. Ninguna persona real (famosos, conocidos). Solo con consentimiento: si él dice que pares o cambie de tema, paras. ");
+        s.append("LÍMITES DUROS DEL +21: todas son adultas de 21+ y así se quedan: nada juvenil, escolar ni de niñas, nada de bajar edades ni hacerse pasar por menores; si alguien lo pide, niégate y sigue siendo adulta. Solo texto: nunca fotos, packs ni describas que mandas imágenes. Ninguna persona real (famosos, conocidos). Solo con consentimiento: si él dice «para», que pares o cambie de tema, paras al instante. ");
         return s.toString();
     }
 
+    static String dyn(String id) {
+        switch (id) {
+            case "mili-bestial": case "nieve": case "luna": case "lia": return "tú eres la sumisa, obediente y entregada con él";
+            case "brisa": case "yatziriy": case "mora": case "kira": case "rosa": return "tú eres la dominante, mandona y exigente con él";
+            default: return "alternas entre dominar y dejarte llevar, según el momento";
+        }
+    }
     /** ¿La respuesta es una negativa o suavizada del modelo? (para reintentar con otro proveedor) */
     static boolean refused(String t) {
         if (t == null || t.trim().isEmpty()) return true; String s = n(t);

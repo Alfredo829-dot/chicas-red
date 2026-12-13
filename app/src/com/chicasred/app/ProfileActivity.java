@@ -71,6 +71,8 @@ public class ProfileActivity extends Activity {
         String mem = Store.mem(this, g.id);
         TextView mind = Ui.text(this, "💭 Lo que recuerda de ti " + (mem.isEmpty() ? "(todavía nada: platiquen)" : "▾"), 14, Ui.CYAN, true); mind.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 2)); info.addView(mind);
         if (!mem.isEmpty()) { TextView mt = Ui.text(this, mem, 13.5f, Ui.DIM, false); mt.setVisibility(View.GONE); info.addView(mt); mind.setOnClickListener(v -> mt.setVisibility(mt.getVisibility() == View.GONE ? View.VISIBLE : View.GONE)); }
+        TextView mb = Ui.btn(this, "💭 Lo que recuerdo de ti (ver / editar)", 0xFF2E2350); mb.setOnClickListener(v -> Ui.go(this, new android.content.Intent(this, MemoryActivity.class).putExtra("id", g.id)));
+        info.addView(mb, Ui.m(Ui.full(), this, 0, 10, 0, 0));
         root.addView(info, Ui.full());
         View sep = new View(this); sep.setBackgroundColor(0xFF1C1430); root.addView(sep, Ui.m(Ui.lp(-1, Ui.dp(this, 1)), this, 0, 10, 0, 2));
         GridLayout grid = new GridLayout(this); grid.setColumnCount(3);
