@@ -41,14 +41,22 @@ public class SettingsActivity extends Activity {
         keys("groq", "🧠 Llaves de Groq (cerebro principal)", "https://console.groq.com/keys");
         keys("gemini", "✨ Llaves de Gemini (respaldo + voz 🔊)", "https://aistudio.google.com/apikey");
         note("Se guardan cifradas solo en este cel (Android Keystore). Nunca van en la app ni en internet salvo para hablar con Groq/Gemini. Si una llave se topa (429) o falla, pasa sola a la siguiente. Sin llaves usan Pollinations (gratis, más lento).");
-        sec("🔞 Modo +18");
-        CheckBox ad = new CheckBox(this); ad.setText("Modo +18 (texto entre adultos, sin fotos sexuales)"); ad.setTextColor(Ui.TXT); ad.setChecked(p.adult());
+        sec("🔞 Modo +21");
+        CheckBox ad = new CheckBox(this); ad.setText("Modo +21 (texto explícito entre adultas de 21+, sin fotos sexuales)"); ad.setTextColor(Ui.TXT); ad.setChecked(p.adult());
         ad.setOnCheckedChangeListener((c, on) -> {
             if (!on) { p.put("adult", false); return; }
-            new AlertDialog.Builder(this).setTitle("¿Confirmas?").setMessage("Confirmo que soy mayor de edad. Todas son adultas de 21+; si sale algo de menores, el +18 se apaga solo.")
+            new AlertDialog.Builder(this).setTitle("¿Confirmas?").setMessage("Confirmo que soy mayor de edad. Todas son adultas de 21+; si sale algo de menores, el +21 se apaga solo.")
                 .setPositiveButton("Sí, confirmo", (d, w) -> p.put("adult", true)).setNegativeButton("No", (d, w) -> c.setChecked(false)).setCancelable(false).show();
         });
         root.addView(ad);
+        note("Intensidad del +21 (solo aplica con el +21 prendido):");
+        LinearLayout lv = Ui.row(this);
+        for (int k = 0; k < Adult.LEVELS.length; k++) { final String lk = Adult.LEVELS[k]; TextView b = Ui.text(this, Adult.LEVEL_NAMES[k], 13.5f, Ui.TXT, true); b.setPadding(Ui.dp(this, 12), Ui.dp(this, 6), Ui.dp(this, 12), Ui.dp(this, 6));
+            b.setBackground(Ui.round(Adult.level(this).equals(lk) ? Ui.PINK : Ui.CARD2, 14, this)); b.setOnClickListener(v -> { Adult.setLevel(this, lk); render(); }); lv.addView(b, Ui.m(Ui.wrap(), this, 0, 0, 6, 0)); }
+        root.addView(lv, Ui.m(Ui.full(), this, 0, 4, 0, 4));
+        CheckBox ag = new CheckBox(this); ag.setText("😈 En el grupo, que también liguen y sean explícitas entre ellas (solo con +21 prendido, también en Auto)"); ag.setTextColor(Ui.TXT); ag.setChecked(Adult.groupOn(this));
+        ag.setOnCheckedChangeListener((c, on) -> Adult.setGroup(this, on)); root.addView(ag);
+        note("También puedes prenderlo desde el chat escribiendo «prende el +21» y apagarlo con «apaga el +21». Si un modelo gratis se niega, se reintenta con otro.");
         note("Nada con menores, nada juvenil, nada sin consentimiento. Fotos solo de lugares y cosas, nunca de cuerpos.");
         sec("🔬 Grupo de investigación");
         EditText rt = Ui.input(this, "Un tema por línea"); rt.setText(p.str("research_topics", Research.DEFAULT_TOPICS)); rt.setMinLines(3); root.addView(rt, Ui.full());

@@ -78,3 +78,12 @@ Sin Gradle: aapt2 + javac + d8 + apksigner (mismo método que Kira AI).
 - 🛡️ ¿Me están manipulando? (solo defensivo, 12 patrones). Regla dura: las chicas nunca usan esas tácticas.
 - 🕷️ Araña: Compartir captura → Chicas Red (o galería). Visión gratis (Gemini primero, luego Groq/Pollinations), las chicas discuten y sale una tarjeta "respuesta chida" en Tips. Sin accesibilidad ni captura de pantalla del sistema.
 - SIN PROBAR: esta versión se compiló y firmó pero no se probó ni en emulador ni en celular real.
+
+## v2.3.0
+- El modo privado +18 ahora se llama +21. Es solo si él lo prende (en Ajustes o escribiendo «prende el +21» en el chat); se apaga con «apaga el +21».
+- Con el +21 prendido las chicas son mucho más sucias, intensas y perversas en TEXTO, con jerga mexicana cruda y cada una con su estilo. Intensidad suave / caliente / sin filtro, guardada en el cel.
+- Opción en Ajustes: en el grupo también liguen y sean explícitas entre ellas (también en Auto), solo con el +21 prendido y no en modo serio.
+- Reglas duras en el prompt: todas 21+, nada juvenil ni escolar ni bajar edades; solo texto, nunca imágenes sexuales; ninguna persona real; solo con consentimiento.
+- Con el +21 prendido, si un modelo se niega o suaviza, se reintenta con el siguiente (Qwen → Kimi → gpt-oss → Gemini → Pollinations). Llaves solo en Ajustes.
+- El filtro de menores sigue igual.
+- SIN PROBAR: no se probó ni en emulador ni en celular real.

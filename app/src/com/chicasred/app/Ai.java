@@ -25,7 +25,7 @@ final class Ai {
     static final String GEM = "https://generativelanguage.googleapis.com/v1beta";
     static final String POLLI = "https://text.pollinations.ai/openai";
     static final String[] GROQ_MODELS = {"openai/gpt-oss-120b", "qwen/qwen3.8-27b", "qwen/qwen3-32b", "openai/gpt-oss-20b", "moonshotai/kimi-k2-instruct-0905"};
-    static final String[] GROQ_ADULT = {"qwen/qwen3.8-27b", "qwen/qwen3-32b", "moonshotai/kimi-k2-instruct-0905", "openai/gpt-oss-120b"};
+    static final String[] GROQ_ADULT = {"qwen/qwen3.8-27b", "qwen/qwen3-32b", "moonshotai/kimi-k2-instruct-0905", "openai/gpt-oss-120b", "openai/gpt-oss-20b"};
     static final String[] GEM_MODELS = {"gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"};
 
     private static final Map<String, Long> cool = new HashMap<>();
@@ -107,12 +107,12 @@ final class Ai {
     static String last = "";
     /** Rota: cada llave de Groq × modelos, luego cada llave de Gemini × modelos, luego Pollinations. Enfría llaves con 429/401. */
     static String complete(Context ctx, String sys, List<Msg> msgs, int max, boolean json) throws Err {
-        Prefs p = new Prefs(ctx); boolean adult = p.adult(); Err lastErr = null;
+        Prefs p = new Prefs(ctx); boolean adult = p.adult(); Err lastErr = null; String soft = null;
         for (String k : order("groq", p.keys("groq"))) {
             if (cooling("k" + sha(k))) continue;
             for (String m : adult ? GROQ_ADULT : GROQ_MODELS) {
                 if (cooling("m" + sha(k) + m)) continue;
-                try { String t = openai(GROQ, k, m, sys, msgs, max, json); last = "Groq " + m; return t; }
+                try { String t = openai(GROQ, k, m, sys, msgs, max, json); if (adult && !json && Adult.refused(t)) { if (soft == null) soft = t; continue; } last = "Groq " + m; return t; }
                 catch (Err e) { lastErr = e;
                     if (e.status == 401 || e.status == 403) { cool("k" + sha(k), 10 * 60_000L); break; }
                     if (e.status == 429) { cool("m" + sha(k) + m, 60_000L); continue; }
@@ -123,7 +123,7 @@ final class Ai {
             if (cooling("k" + sha(k))) continue;
             for (String m : GEM_MODELS) {
                 if (cooling("m" + sha(k) + m)) continue;
-                try { String t = gemini(k, m, sys, msgs, max, json, adult); last = "Gemini " + m; return t; }
+                try { String t = gemini(k, m, sys, msgs, max, json, adult); if (adult && !json && Adult.refused(t)) { if (soft == null) soft = t; continue; } last = "Gemini " + m; return t; }
                 catch (Err e) { lastErr = e;
                     if (e.status == 401 || e.status == 403 || e.status == 400) { cool("k" + sha(k), 10 * 60_000L); break; }
                     if (e.status == 429) { cool("m" + sha(k) + m, 60_000L); continue; }
@@ -131,9 +131,10 @@ final class Ai {
             }
         }
         if (!cooling("polli")) {
-            try { String t = openai(POLLI, null, "openai", sys, msgs, max, false); last = "Pollinations"; return t; }
+            try { String t = openai(POLLI, null, "openai", sys, msgs, max, false); if (adult && !json && Adult.refused(t)) { if (soft == null) soft = t; } else { last = "Pollinations"; return t; } }
             catch (Err e) { lastErr = e; if (e.status == 429 || e.status == 402) cool("polli", 60_000L); }
         }
+        if (soft != null) { last = "respuesta suave de todos los modelos"; return soft; }
         throw lastErr != null ? lastErr : new Err(-1, "sin llaves");
     }
 

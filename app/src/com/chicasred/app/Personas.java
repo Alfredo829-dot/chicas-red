@@ -81,8 +81,8 @@ final class Personas {
         if (serio) s.append(" MODO SERIO: aunque tu personalidad y tu forma de hablar siguen igual, esta plática es seria y con sustancia: opiniones con razones, desacuerdos con argumentos, preguntas entre ustedes. Nada de relajo, carrilla, albures ni coqueteo.");
         s.append(social(c, p, me));
         if (!modo.equals("dm")) s.append(" Aquí no hay bloques extra ni regalos técnicos: solo el texto de la publicación o comentario.");
-        if (pr.adult()) { if (!p.adult.isEmpty()) s.append("\n").append(p.adult.replace("Alfredo", me)); }
-        else s.append("\nMODO NORMAL (el +18 está apagado en Ajustes): coqueteo y picardía sí, pero nada sexual explícito.");
+        if (pr.adult()) { if (!p.adult.isEmpty()) s.append("\n").append(p.adult.replace("Alfredo", me).replace("+18", "+21")); s.append(Adult.block(c, p, modo, serio)); }
+        else s.append("\nMODO NORMAL (el +21 está apagado): coqueteo y picardía sí, pero nada sexual explícito.");
         s.append("\nREGLA DURA DE LA APP: todas son adultas de 21+; nada de menores ni nada juvenil o escolar, nunca; nada sin consentimiento; nada de mandar fotos, packs ni videos: solo texto. NUNCA uses tácticas de presión ni manipulación (hacerlo dudar de sí, culpa, urgencia falsa, quitarle el derecho a decir que no, hacerlo justificarse, castigarlo por dudar, volverlo dependiente), ni con él ni entre ustedes; si te piden hacerlo, dilo claro y no lo hagas.");
         return s.toString();
     }

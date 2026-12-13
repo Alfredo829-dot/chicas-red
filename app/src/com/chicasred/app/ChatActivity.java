@@ -92,6 +92,8 @@ public class ChatActivity extends Activity {
         add("me", t, null); render();
         String gd = Guard.guard(t);
         if (gd != null) { Prefs p = new Prefs(this); if (p.adult() && Guard.minorSignal(t)) p.put("adult", false); add(group ? Store.members(this, id).get(0) : id, gd, null); render(); return; }
+        String ac = Adult.command(this, t);
+        if (ac != null) { add(group ? Store.members(this, id).get(0) : id, ac, "topic"); render(); return; }
         if (group && popcorn) { pendingHim = t; return; }   // Auto prendido: le contestan dentro de la plática y luego siguen entre ellas
         List<Personas.P> who = new ArrayList<>();
         if (group) {
