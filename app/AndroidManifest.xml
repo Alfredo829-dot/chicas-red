@@ -13,6 +13,7 @@
         <activity android:name=".StoryActivity" android:exported="false" />
         <activity android:name=".PostActivity" android:exported="false" android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity android:name=".ComposeActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".PersonaActivity" android:exported="false" android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity android:name=".MemoryActivity" android:exported="false" android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity android:name=".ShieldActivity" android:exported="false" android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity android:name=".SpiderActivity" android:exported="true" android:windowSoftInputMode="adjustResize|stateHidden" android:label="Chicas Red 🕷️ Araña">

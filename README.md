@@ -105,3 +105,8 @@ Sin Gradle: aapt2 + javac + d8 + apksigner (mismo método que Kira AI).
 - Banco curado de ejemplos few-shot (sin fine-tune): 152 de habla humana y 125 hot (+21), escritos a mano en español mexicano e inspirados en una muestra chica de datasets públicos. Ver CREDITS.md.
 - En cada mensaje privado o de grupo se inyectan 3 a 5 ejemplos al azar que encajen con lo último que se dijo; los hot solo con el +21 prendido y según el nivel. Van como guía de estilo, no para repetir. No se usan en modo serio ni en publicaciones.
 - SIN PROBAR.
+
+## v2.7.0
+- 🎭 Personalidad en el perfil: texto libre prellenado, chips rápidos, botón ↩ Original, y selector Mujer / Hombre con regreso a mujer.
+- Con Hombre el prompt pasa a masculino con jerga de barrio y se avisa al grupo quiénes son vatos. Los ejemplos de habla y hot, el bloque +21 y las fantasías se adaptan a masculino con reglas simples de palabras. La foto no cambia. La voz intenta crear una voz masculina (sin probar).
+- SIN PROBAR.

@@ -147,7 +147,7 @@ final class Voz {
     static String createVoice(String key, String name, String desc) {
         for (int i = 0; i < 3; i++) {
             try {
-                JSONObject v = new JSONObject().put("model", MODEL).put("type", "prompted").put("display_name", name).put("gender", "female").put("language_code", "es-MX")
+                JSONObject v = new JSONObject().put("model", MODEL).put("type", "prompted").put("display_name", name).put("gender", name.startsWith("Vato") ? "male" : "female").put("language_code", "es-MX")
                     .put("prompted", new JSONObject().put("input", desc));
                 R r = http("POST", API + "/voices", key, new JSONObject().put("store", true).put("voice", v).toString());
                 log("crear voz " + name + " → HTTP " + r.code);

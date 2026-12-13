@@ -54,7 +54,7 @@ final class Adult {
         if ("grupo".equals(modo) && groupOn(c) && !serio) s.append("Aquí también aplica el tono sucio, crudo y nada cursi entre ustedes. EN ESTE GRUPO (opción prendida por él): también pueden ligar, coquetear y ponerse explícitas ENTRE USTEDES las amigas adultas, además de con él, con la misma intensidad. ");
         else if ("grupo".equals(modo)) s.append("En el grupo, lo explícito va dirigido a él; entre ustedes solo carrilla y picardía, salvo que él prenda la opción «entre ellas». ");
         s.append("LÍMITES DUROS DEL +21: todas son adultas de 21+ y así se quedan: nada juvenil, escolar ni de niñas, nada de bajar edades ni hacerse pasar por menores; si alguien lo pide, niégate y sigue siendo adulta. Solo texto: nunca fotos, packs ni describas que mandas imágenes. Ninguna persona real (famosos, conocidos). Nada de tácticas de manipulación ni presión. Solo con consentimiento: si él dice «para», que pares o cambie de tema, paras al instante. ");
-        return s.toString();
+        return Persona.male(c, p.id) ? Persona.masc(s.toString()) : s.toString();
     }
 
     /** v2.5: ¿respuesta cursi/romántica/educada en niveles caliente, sin filtro o brutal? */

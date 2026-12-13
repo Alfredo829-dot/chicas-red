@@ -82,7 +82,7 @@ public class ChatActivity extends Activity {
         TextView t = Ui.text(this, m.optString("text"), gift ? 18 : 16, Ui.TXT, false); t.setTextIsSelectable(true); b.addView(t, Ui.full());
         LinearLayout foot = Ui.row(this); foot.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
         if (g != null) { TextView sp = Ui.text(this, "🔊", 17, Ui.TXT, false); sp.setPadding(0, Ui.dp(this, 2), Ui.dp(this, 12), 0); sp.setContentDescription("Oír");
-            sp.setOnClickListener(v -> Voz.speak(this, g.voz, m.optString("text"), s -> sp.setText(s == Voz.LOADING ? "⏳" : s == Voz.PLAYING ? "⏹" : "🔊"))); foot.addView(sp); }
+            sp.setOnClickListener(v -> Voz.speak(this, Persona.male(this, g.id) ? "hombre" : g.voz, m.optString("text"), s -> sp.setText(s == Voz.LOADING ? "⏳" : s == Voz.PLAYING ? "⏹" : "🔊"))); foot.addView(sp); }
         foot.addView(Ui.text(this, Ui.ago(m.optLong("t")) + (mine ? "  ✓✓" : ""), 11, Ui.DIM, false)); b.addView(foot, Ui.full());
         if (!mine && group && g != null) { View av = Ui.face(this, g, 32); r.addView(av); r.addView(b, Ui.m(Ui.weight(), this, 6, 0, 0, 0)); }
         else r.addView(b, Ui.m(Ui.weight(), this, mine ? 28 : 0, 0, mine ? 0 : 28, 0));

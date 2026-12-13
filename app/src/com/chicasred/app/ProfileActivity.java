@@ -61,7 +61,7 @@ public class ProfileActivity extends Activity {
         LinearLayout btns = Ui.row(this);
         TextView msg = Ui.btn(this, "Mensaje", Ui.PINK); msg.setOnClickListener(v -> Ui.go(this, new Intent(this, ChatActivity.class).putExtra("id", g.id)));
         TextView voz = Ui.btn(this, "🔊", 0xFF2E2350); voz.setContentDescription("Oírla");
-        voz.setOnClickListener(v -> Voz.speak(this, g.voz, "Hola, soy " + g.nombre + ". " + g.bio, s -> voz.setText(s == Voz.LOADING ? "⏳" : s == Voz.PLAYING ? "⏹" : "🔊")));
+        voz.setOnClickListener(v -> Voz.speak(this, Persona.male(this, g.id) ? "hombre" : g.voz, "Hola, soy " + g.nombre + ". " + g.bio, s -> voz.setText(s == Voz.LOADING ? "⏳" : s == Voz.PLAYING ? "⏹" : "🔊")));
         TextView foto = Ui.btn(this, "📷", 0xFF2E2350); foto.setContentDescription("Cambiar foto");
         foto.setOnClickListener(v -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), PICK));
         btns.addView(msg, Ui.m(Ui.weight(), this, 0, 0, 6, 0)); btns.addView(voz, Ui.m(Ui.wrap(), this, 0, 0, 6, 0)); btns.addView(foto, Ui.wrap());
@@ -80,6 +80,8 @@ public class ProfileActivity extends Activity {
         if (Names.renamed(this, g)) { TextView rs = Ui.btn(this, "↩ Nombre original", 0xFF2E2350); rs.setOnClickListener(v -> { Names.reset(this, g); render(); }); nb.addView(rs, Ui.weight()); }
         info.addView(nb, Ui.m(Ui.full(), this, 0, 10, 0, 0));
         if (Names.renamed(this, g)) info.addView(Ui.text(this, "Nombre original: " + g.orig, 12, Ui.DIM, false), Ui.m(Ui.full(), this, 0, 2, 0, 0));
+        TextView pbtn = Ui.btn(this, "🎭 Personalidad" + (Persona.male(this, g.id) ? " (🧔 Hombre)" : ""), 0xFF2E2350); pbtn.setOnClickListener(v -> Ui.go(this, new android.content.Intent(this, PersonaActivity.class).putExtra("id", g.id)));
+        info.addView(pb, Ui.m(Ui.full(), this, 0, 8, 0, 0));
         root.addView(info, Ui.full());
         View sep = new View(this); sep.setBackgroundColor(0xFF1C1430); root.addView(sep, Ui.m(Ui.lp(-1, Ui.dp(this, 1)), this, 0, 10, 0, 2));
         GridLayout grid = new GridLayout(this); grid.setColumnCount(3);

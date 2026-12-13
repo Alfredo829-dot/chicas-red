@@ -61,15 +61,16 @@ final class Shots {
         for (JSONObject o : rest) { if (out.size() >= n) break; out.add(o); }
         return out;
     }
+    static boolean maleNow;
     private static void line(StringBuilder s, JSONObject o) {
         JSONArray t = o.optJSONArray("t"); if (t == null) return; StringBuilder l = new StringBuilder();
         for (int i = 0; i < t.length(); i++) { if (i > 0) l.append(" / "); l.append(t.optString(i)); }
-        if (l.length() > 0 && !Guard.badOutput(l.toString())) s.append("• ").append(l).append("\n");
+        if (l.length() > 0 && !Guard.badOutput(l.toString())) s.append("• ").append(maleNow ? Persona.masc(l.toString()) : l.toString()).append("\n");
     }
     /** Bloque corto para el prompt: 3 a 5 ejemplos. modo: dm o grupo (otros modos y modo serio: nada). */
-    static String block(Context c, String modo, String chatId, boolean serio) {
+    static String block(Context c, String modo, String chatId, boolean serio, boolean male) {
         if (serio || !("dm".equals(modo) || "grupo".equals(modo))) return "";
-        load(c); String last = "";
+        load(c); maleNow = male; String last = "";
         try { if (chatId != null) { JSONArray a = Store.chat(c, chatId); for (int i = a.length() - 1; i >= 0; i--) { JSONObject m = a.optJSONObject(i); if (!"topic".equals(m.optString("kind")) && !"coach".equals(m.optString("kind"))) { last = m.optString("text"); break; } } } } catch (Exception ignored) { }
         boolean adult = new Prefs(c).adult(); String lv = Adult.level(c);
         int total = 3 + Engine.R.nextInt(3), nh = adult && !"suave".equals(lv) || adult ? (total >= 4 ? 2 : 1) : 0, ns = total - nh;

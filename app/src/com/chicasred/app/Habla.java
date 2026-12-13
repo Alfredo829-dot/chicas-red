@@ -34,6 +34,6 @@ final class Habla {
             s.append(".");
             if (!dm.isEmpty()) s.append("\nÚLTIMO DE TU CHAT PRIVADO CON ÉL:\n").append(dm);
         }
-        return s.toString();
+        return Persona.male(c, p.id) ? Persona.masc(s.toString()) : s.toString();
     }
 }
