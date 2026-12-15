@@ -60,3 +60,14 @@ La ficha máquina de este plan vive en `neuroforge/chicas-red-actualizacion.json
   (`pbtn`), y Android cerraba la pantalla con IllegalStateException.
 - Arreglo: `info.addView(pbtn, ...)` y guarda si el personaje no existe.
 - versionName 2.7.2, versionCode 272.
+
+## Hotfix v2.7.3 (2026-12-15) — que sí le contesten a él
+- Bug reportado: en grupo con Auto prendido solo hablaban entre ellas y a
+  Alfredo casi no le contestaban; además, escribir mientras respondían
+  tiraba el mensaje (botón bloqueado por `busy`).
+- Arreglo en `ChatActivity`: si él escribe con Auto prendido, la plática
+  entre ellas se pausa, le contestan 2-3 directamente a él y luego el Auto
+  se reanuda. Cada respuesta lleva instrucción explícita de contestarle a
+  él. Los mensajes escritos mientras responden se encolan y se contestan
+  al terminar, ya no se pierden.
+- versionName 2.7.3, versionCode 273.

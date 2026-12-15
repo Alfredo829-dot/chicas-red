@@ -21,7 +21,7 @@ import java.util.List;
 
 /** Chat privado o grupo (2–3 chicas o las 12). Burbujas a lo ancho, puntitos de "escribiendo", respuestas escalonadas, 🍿 y 🎁. */
 public class ChatActivity extends Activity {
-    String id; boolean group; Personas.P girl; LinearLayout list; ScrollView sc; TextView sub, pop; View dots; boolean busy; volatile boolean popcorn; Handler h = new Handler(); int dotN;
+    String id; boolean group; final java.util.Queue<String> pendingQueue = new java.util.ArrayDeque<>(); Personas.P girl; LinearLayout list; ScrollView sc; TextView sub, pop; View dots; boolean busy; volatile boolean popcorn; Handler h = new Handler(); int dotN;
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b); Ui.dark(this);
         id = getIntent().getStringExtra("id"); group = id.equals("grupo") || id.startsWith("g_"); if (!group) girl = Personas.get(this, id);
@@ -45,7 +45,7 @@ public class ChatActivity extends Activity {
         EditText et = Ui.input(this, group ? Persona.anyMale(this) ? "Mensaje al grupo… (@Nombre pa’ que conteste)" : "Mensaje al grupo… (@Nombre pa’ que conteste ella)" : "Mensaje para " + girl.nombre + "…"); et.setMaxLines(5);
         bar.addView(et, Ui.weight());
         TextView send = Ui.text(this, "➤", 26, Ui.PINK, true); send.setPadding(Ui.dp(this, 12), 0, Ui.dp(this, 6), 0); send.setContentDescription("Enviar"); bar.addView(send);
-        send.setOnClickListener(v -> { String t = et.getText().toString().trim(); if (t.isEmpty() || busy) return; et.setText(""); send(t); });
+        send.setOnClickListener(v -> { String t = et.getText().toString().trim(); if (t.isEmpty()) return; et.setText(""); send(t); });
         root.addView(bar, Ui.full());
         setContentView(root); render();
         String pre = getIntent().getStringExtra("send"); if (pre != null && b == null) send(pre);
@@ -91,11 +91,16 @@ public class ChatActivity extends Activity {
     void add(String from, String text, String kind) { Store.addMsg(this, id, from, text, kind); }
     void send(String t) {
         add("me", t, null); render();
+        if (busy) { pendingQueue.add(t); return; }   // no se pierde: se contesta al terminar la respuesta en curso
+        dispatch(t);
+    }
+    void dispatch(String t) {
         String gd = Guard.guard(t);
         if (gd != null) { Prefs p = new Prefs(this); if (p.adult() && Guard.minorSignal(t)) p.put("adult", false); add(group ? Store.members(this, id).get(0) : id, gd, null); render(); return; }
         String ac = Adult.command(this, t);
         if (ac != null) { add(group ? Store.members(this, id).get(0) : id, ac, "topic"); render(); return; }
-        if (group && popcorn) { pendingHim = t; return; }   // Auto prendido: le contestan dentro de la plática y luego siguen entre ellas
+        boolean resumeAuto = group && popcorn;
+        if (resumeAuto) { popcorn = false; autoGen++; refreshTalk(); }   // pausa: primero le contestan a él, luego siguen entre ellas
         List<Personas.P> who = new ArrayList<>();
         if (group) {
             String low = t.toLowerCase(); List<String> mem = Store.members(this, id);
@@ -103,20 +108,22 @@ public class ChatActivity extends Activity {
             if (who.isEmpty()) { List<String> sh = new ArrayList<>(mem); Collections.shuffle(sh); int n = Math.min(sh.size(), mem.size() <= 3 ? mem.size() : 2 + Engine.R.nextInt(2)); for (int i = 0; i < n; i++) who.add(Personas.get(this, sh.get(i))); }
             if (who.size() > 3) who = who.subList(0, 3);
         } else who.add(girl);
-        reply(who);
+        reply(who, resumeAuto ? () -> { if (!isFinishing()) togglePop(); } : null);
     }
-    void reply(List<Personas.P> who) {
+    void reply(List<Personas.P> who) { reply(who, null); }
+    void reply(List<Personas.P> who, Runnable after) {
         busy = true; final List<Personas.P> w = who;
         new Thread(() -> {
             for (int i = 0; i < w.size(); i++) {
                 Personas.P g = w.get(i);
                 if (i > 0) sleep(700 + Engine.R.nextInt(1300));
                 typing(g);
-                try { String r = Engine.safe(Ai.complete(this, Personas.system(this, g, group ? "grupo" : "dm", id, group && Talk.serious(this, id)), history(g), 500, false)); sleep(500 + Math.min(2500, r.length() * 18)); add(g.id, r, null); }
+                try { List<Ai.Msg> hist = history(g); hist.add(new Ai.Msg("user", "(" + new Prefs(this).me() + " te acaba de escribir: contéstale a él directamente, en tu personaje. No sigas la plática entre ustedes ignorándolo. Solo tu mensaje.)")); String r = Engine.safe(Ai.complete(this, Personas.system(this, g, group ? "grupo" : "dm", id, group && Talk.serious(this, id)), hist, 500, false)); sleep(500 + Math.min(2500, r.length() * 18)); add(g.id, r, null); }
                 catch (Exception e) { add(g.id, "uy, se me fue la señal 😅 (" + e.getMessage() + ". Revisa tus llaves en ⚙)", null); typing(null); runOnUiThread(this::render); break; }
                 runOnUiThread(this::render);
             }
             busy = false; typing(null);
+            runOnUiThread(() -> { String next = pendingQueue.poll(); if (next != null) dispatch(next); else if (after != null) after.run(); });
             for (Personas.P g : w) Memory.maybeUpdate(getApplicationContext(), g.id, false);
         }).start();
     }

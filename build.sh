@@ -1,5 +1,5 @@
 #!/bin/bash
-# Chicas Red v2.7.2 — build manual sin Gradle (aapt2 + javac + d8 + zipalign + apksigner).
+# Chicas Red v2.7.3 — build manual sin Gradle (aapt2 + javac + d8 + zipalign + apksigner).
 #
 # Requisitos: JDK 17+, Android SDK con platform android-34 (o ANDROID_JAR) y build-tools.
 # Uso:
@@ -7,7 +7,7 @@
 #   TEST=1 ANDROID_HOME=... ./build.sh        # build de emulador (Cfg.TEST=true, Snap activo)
 #   KEYSTORE=mi.keystore KEY_ALIAS=... KEY_PASS=... ANDROID_HOME=... ./build.sh
 # Sin KEYSTORE genera/usa build/debug.keystore (solo para instalar en tu cel, no para publicar).
-# Salida: dist/chicas-red-2.7.2.apk
+# Salida: dist/chicas-red-2.7.3.apk
 set -euo pipefail
 cd "$(dirname "$0")"
 ROOT="$PWD"; BUILD="$ROOT/build"; DIST="$ROOT/dist"
@@ -45,7 +45,7 @@ fi
 "$BT/aapt2" link -o "$BUILD/unsigned.apk" -I "$AJAR" \
   --manifest app/AndroidManifest.xml -A app/assets --java "$BUILD/gen" \
   --min-sdk-version 26 --target-sdk-version 34 \
-  --version-code 272 --version-name 2.7.2 \
+  --version-code 273 --version-name 2.7.3 \
   "${RES_ZIPS[@]}"
 
 find "$BUILD/src" "$BUILD/gen" -name '*.java' > "$BUILD/sources.txt"
@@ -66,6 +66,6 @@ if [ ! -f "$KS" ]; then
   echo "Keystore debug creado en $KS"
 fi
 "$BT/apksigner" sign --ks "$KS" --ks-key-alias "$ALIAS" --ks-pass "pass:$PASS" --key-pass "pass:$PASS" \
-  --out "$DIST/chicas-red-2.7.2.apk" "$BUILD/aligned.apk"
-"$BT/apksigner" verify --verbose "$DIST/chicas-red-2.7.2.apk" | head -5
-echo "OK → dist/chicas-red-2.7.2.apk"
+  --out "$DIST/chicas-red-2.7.3.apk" "$BUILD/aligned.apk"
+"$BT/apksigner" verify --verbose "$DIST/chicas-red-2.7.3.apk" | head -5
+echo "OK → dist/chicas-red-2.7.3.apk"
