@@ -53,3 +53,10 @@ La ficha máquina de este plan vive en `neuroforge/chicas-red-actualizacion.json
 - versionCode 271; los futuros deben seguir arriba de 271.
 - Ninguna secuencia se promueve a estable sin validar el flujo completo:
   compila en CI, arranca, recupera estado y responde con cada proveedor.
+
+## Hotfix v2.7.2 (2026-12-15) — perfiles
+- Bug: al abrir un perfil, `ProfileActivity` agregaba dos veces la misma
+  vista (`pb`, la barra de afinidad) en vez del botón de personalidad
+  (`pbtn`), y Android cerraba la pantalla con IllegalStateException.
+- Arreglo: `info.addView(pbtn, ...)` y guarda si el personaje no existe.
+- versionName 2.7.2, versionCode 272.

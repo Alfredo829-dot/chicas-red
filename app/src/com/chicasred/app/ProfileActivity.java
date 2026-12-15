@@ -22,7 +22,7 @@ import org.json.JSONObject;
 /** Perfil de una chica: foto, stats, bio, relación contigo, afinidad, regalos, lo que recuerda de ti y su cuadrícula. */
 public class ProfileActivity extends Activity {
     Personas.P g; static final int PICK = 41;
-    @Override protected void onCreate(Bundle b) { super.onCreate(b); Ui.dark(this); g = Personas.get(this, getIntent().getStringExtra("id")); render(); }
+    @Override protected void onCreate(Bundle b) { super.onCreate(b); Ui.dark(this); g = Personas.get(this, getIntent().getStringExtra("id")); if (g == null) { finish(); return; } render(); }
     @Override protected void onResume() { super.onResume(); if (g != null) render(); }
     void render() {
         ScrollView sc = new ScrollView(this); LinearLayout root = Ui.col(this); root.setBackgroundColor(Ui.BG); sc.addView(root);
@@ -81,7 +81,7 @@ public class ProfileActivity extends Activity {
         info.addView(nb, Ui.m(Ui.full(), this, 0, 10, 0, 0));
         if (Names.renamed(this, g)) info.addView(Ui.text(this, "Nombre original: " + g.orig, 12, Ui.DIM, false), Ui.m(Ui.full(), this, 0, 2, 0, 0));
         TextView pbtn = Ui.btn(this, "🎭 Personalidad" + (Persona.male(this, g.id) ? " (🧔 Hombre)" : ""), 0xFF2E2350); pbtn.setOnClickListener(v -> Ui.go(this, new android.content.Intent(this, PersonaActivity.class).putExtra("id", g.id)));
-        info.addView(pb, Ui.m(Ui.full(), this, 0, 8, 0, 0));
+        info.addView(pbtn, Ui.m(Ui.full(), this, 0, 8, 0, 0));
         root.addView(info, Ui.full());
         View sep = new View(this); sep.setBackgroundColor(0xFF1C1430); root.addView(sep, Ui.m(Ui.lp(-1, Ui.dp(this, 1)), this, 0, 10, 0, 2));
         GridLayout grid = new GridLayout(this); grid.setColumnCount(3);
