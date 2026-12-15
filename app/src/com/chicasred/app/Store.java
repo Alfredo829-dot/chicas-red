@@ -1,6 +1,7 @@
 package com.chicasred.app;
 
 import android.content.Context;
+import android.util.Base64;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -14,17 +15,70 @@ import java.util.Calendar;
 import java.util.List;
 
 /**
- * Todo el estado en files/estado.json (v2): publicaciones, historias, chats, grupos, memoria por chica,
+ * Todo el estado en files/estado.json: publicaciones, historias, chats, grupos, memoria por chica,
  * relaciones, afinidad, regalos, seguidores y actividad. Las fotos de Alfredo van en files/photos/.
+ * v2.7.1: el estado se guarda CIFRADO (prefijo CR1:, AES-GCM con clave del Android Keystore, igual
+ * que las llaves), con respaldo estado.json.bak y escritura atómica verificada. Un estado.json en
+ * texto plano de v2.7.0 o anterior se migra solo al primer arranque. Si el archivo principal se
+ * corrompe, se restaura el .bak; si ambos fallan, se apartan como estado-corrupto-*.json en vez de
+ * sobrescribirlos. OJO: exportar respaldo sigue saliendo en JSON legible (es para el usuario) y las
+ * fotos de files/photos/ siguen como archivos normales dentro del almacenamiento privado de la app.
  */
 final class Store {
     private static JSONObject st; private static File file;
+    private static final String MAGIC = "CR1:";
+
+    private static byte[] readAll(File f) throws Exception {
+        byte[] b = new byte[(int) f.length()];
+        try (FileInputStream in = new FileInputStream(f)) { int o = 0, n; while (o < b.length && (n = in.read(b, o, b.length - o)) > 0) o += n; if (o != b.length) throw new java.io.IOException("lectura corta"); }
+        return b;
+    }
+    private static JSONObject readState(File f) throws Exception {
+        String s = new String(readAll(f), StandardCharsets.UTF_8);
+        if (s.startsWith(MAGIC)) {
+            byte[] enc = Base64.decode(s.substring(MAGIC.length()).trim(), Base64.NO_WRAP);
+            return new JSONObject(new String(Prefs.decBytes(enc), StandardCharsets.UTF_8));
+        }
+        return new JSONObject(s); // legado v2.7.0: texto plano, se migra al guardar
+    }
+    private static boolean isEncrypted(File f) {
+        try { byte[] b = readAll(f); return b.length > MAGIC.length() && MAGIC.equals(new String(b, 0, MAGIC.length(), StandardCharsets.UTF_8)); }
+        catch (Exception e) { return false; }
+    }
+    private static void writeSync(File f, byte[] b) throws Exception {
+        try (FileOutputStream o = new FileOutputStream(f)) { o.write(b); o.flush(); o.getFD().sync(); }
+    }
+    private static void copySync(File src, File dst) throws Exception { writeSync(dst, readAll(src)); }
+    /** renameTo verificado; si el sistema de archivos lo rechaza, copia y borra el origen. */
+    private static void replaceFile(File src, File dst) throws Exception {
+        if (src.renameTo(dst)) return;
+        copySync(src, dst);
+        if (!src.delete()) src.deleteOnExit();
+    }
+    private static void quarantine(File f) {
+        if (f == null || !f.exists()) return;
+        File q = new File(f.getParentFile(), "estado-corrupto-" + System.currentTimeMillis() + ".json");
+        try { replaceFile(f, q); } catch (Exception ignored) { }
+    }
+
     static synchronized JSONObject get(Context c) {
         if (st != null) return st;
         file = new File(c.getFilesDir(), "estado.json");
-        try { if (file.exists()) { byte[] b = new byte[(int) file.length()]; try (FileInputStream in = new FileInputStream(file)) { int o = 0, n; while (o < b.length && (n = in.read(b, o, b.length - o)) > 0) o += n; } st = new JSONObject(new String(b, StandardCharsets.UTF_8)); } } catch (Exception ignored) { }
+        File bak = new File(file.getPath() + ".bak");
+        boolean migrate = false, recovered = false;
+        if (file.exists()) {
+            try { st = readState(file); migrate = !isEncrypted(file); }
+            catch (Exception mainErr) {
+                try { st = readState(bak); recovered = true; quarantine(file); }
+                catch (Exception bakErr) { quarantine(file); quarantine(bak); }
+            }
+        } else if (bak.exists()) {
+            try { st = readState(bak); recovered = true; } catch (Exception ignored) { quarantine(bak); }
+        }
         if (st == null) st = new JSONObject();
         ensure();
+        // Sin respaldar el archivo anterior: en migración es texto plano y en recuperación ya se apartó el corrupto.
+        if (migrate || recovered) saveInternal(false);
         return st;
     }
     private static void ensure() {
@@ -35,11 +89,25 @@ final class Store {
             if (!st.has("crowd")) st.put("crowd", 0);
         } catch (Exception ignored) { }
     }
-    static synchronized void save(Context c) {
-        get(c);
-        try { File tmp = new File(file.getPath() + ".tmp"); try (FileOutputStream o = new FileOutputStream(tmp)) { o.write(st.toString().getBytes(StandardCharsets.UTF_8)); } tmp.renameTo(file); } catch (Exception ignored) { }
+    static synchronized void save(Context c) { get(c); saveInternal(true); }
+    private static synchronized void saveInternal(boolean backupCurrent) {
+        if (file == null || st == null) return;
+        try {
+            byte[] plain = st.toString().getBytes(StandardCharsets.UTF_8);
+            String payload = MAGIC + Base64.encodeToString(Prefs.encBytes(plain), Base64.NO_WRAP);
+            File tmp = new File(file.getPath() + ".tmp");
+            writeSync(tmp, payload.getBytes(StandardCharsets.UTF_8));
+            if (backupCurrent && file.exists()) {
+                File bakTmp = new File(file.getPath() + ".bak.tmp");
+                copySync(file, bakTmp);
+                replaceFile(bakTmp, new File(file.getPath() + ".bak"));
+            }
+            replaceFile(tmp, file);
+        } catch (Exception ignored) {
+            // Si cifrar o escribir falla, se conserva el estado anterior: nunca se degrada a texto plano.
+        }
     }
-    static synchronized void replace(Context c, JSONObject n) { st = n; ensure(); get(c); save(c); }
+    static synchronized void replace(Context c, JSONObject n) { get(c); st = n; ensure(); save(c); }
     static JSONArray posts(Context c) { return get(c).optJSONArray("posts"); }
     static JSONArray stories(Context c) { return get(c).optJSONArray("stories"); }
     static JSONArray group(Context c) { return get(c).optJSONArray("group"); }

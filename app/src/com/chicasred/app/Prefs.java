@@ -42,10 +42,21 @@ public final class Prefs {
         return Base64.encodeToString(all, Base64.NO_WRAP);
     }
     static String dec(String b64) throws Exception {
-        byte[] all = Base64.decode(b64, Base64.NO_WRAP);
+        return new String(decBytes(Base64.decode(b64, Base64.NO_WRAP)), StandardCharsets.UTF_8);
+    }
+    /** v2.7.1: mismo cifrado AES-GCM/Keystore para el estado completo (Store). IV de 12 bytes al frente. */
+    static byte[] encBytes(byte[] plain) throws Exception {
+        Cipher c = Cipher.getInstance("AES/GCM/NoPadding"); c.init(Cipher.ENCRYPT_MODE, key());
+        byte[] iv = c.getIV(), ct = c.doFinal(plain);
+        byte[] all = new byte[iv.length + ct.length];
+        System.arraycopy(iv, 0, all, 0, iv.length); System.arraycopy(ct, 0, all, iv.length, ct.length);
+        return all;
+    }
+    static byte[] decBytes(byte[] all) throws Exception {
+        if (all == null || all.length <= 12) throw new IllegalArgumentException("cifrado corto");
         Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
         c.init(Cipher.DECRYPT_MODE, key(), new GCMParameterSpec(128, all, 0, 12));
-        return new String(c.doFinal(all, 12, all.length - 12), StandardCharsets.UTF_8);
+        return c.doFinal(all, 12, all.length - 12);
     }
     public String secret(String name) {
         String v = sp.getString("sec_" + name, null);

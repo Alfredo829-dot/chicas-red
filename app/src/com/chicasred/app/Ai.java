@@ -43,7 +43,7 @@ final class Ai {
 
     static String http(String url, Map<String, String> h, String body, int timeout, int[] st) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-        c.setRequestMethod(body == null ? "GET" : "POST"); c.setConnectTimeout(12000); c.setReadTimeout(timeout);
+        c.setRequestMethod(body == null ? "GET" : "POST"); c.setConnectTimeout(Math.max(1000, Math.min(12000, timeout))); c.setReadTimeout(Math.max(1000, timeout));
         c.setRequestProperty("User-Agent", "ChicasRed/2.0 (Android)");
         for (Map.Entry<String, String> e : h.entrySet()) c.setRequestProperty(e.getKey(), e.getValue());
         if (body != null) { c.setDoOutput(true); c.setRequestProperty("Content-Type", "application/json"); try (OutputStream o = c.getOutputStream()) { o.write(body.getBytes(StandardCharsets.UTF_8)); } }
@@ -62,7 +62,7 @@ final class Ai {
         return t.trim();
     }
 
-    private static String openai(String url, String key, String model, String sys, List<Msg> msgs, int max, boolean json) throws Err {
+    private static String openai(String url, String key, String model, String sys, List<Msg> msgs, int max, boolean json, int timeoutMs) throws Err {
         try {
             JSONArray arr = new JSONArray().put(new JSONObject().put("role", "system").put("content", sys));
             for (Msg m : msgs) arr.put(new JSONObject().put("role", m.role).put("content", m.text));
@@ -74,14 +74,14 @@ final class Ai {
             if (model.contains("gpt-oss")) b.put("reasoning_effort", "low");
             if (model.contains("qwen")) b.put("reasoning_format", "hidden");
             Map<String, String> h = new HashMap<>(); if (key != null) h.put("Authorization", "Bearer " + key);
-            int[] st = {0}; String r = http(url, h, b.toString(), polli ? 45000 : 30000, st);
+            int[] st = {0}; String r = http(url, h, b.toString(), timeoutMs, st);
             if (st[0] != 200) throw new Err(st[0], "HTTP " + st[0]);
             String t = new JSONObject(r).getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content", "");
             t = clean(t); if (t.isEmpty()) throw new Err(500, "vacío"); return t;
         } catch (Err e) { throw e; } catch (java.net.SocketTimeoutException e) { throw new Err(408, "tardó");
         } catch (Exception e) { throw new Err(0, "sin conexión"); }
     }
-    private static String gemini(String key, String model, String sys, List<Msg> msgs, int max, boolean json, boolean adult) throws Err {
+    private static String gemini(String key, String model, String sys, List<Msg> msgs, int max, boolean json, boolean adult, int timeoutMs) throws Err {
         try {
             JSONObject b = new JSONObject();
             b.put("systemInstruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", sys))));
@@ -96,7 +96,7 @@ final class Ai {
             if (json) gc.put("responseMimeType", "application/json");
             b.put("generationConfig", gc);
             Map<String, String> h = new HashMap<>(); h.put("x-goog-api-key", key);
-            int[] st = {0}; String r = http(GEM + "/models/" + model + ":generateContent", h, b.toString(), 40000, st);
+            int[] st = {0}; String r = http(GEM + "/models/" + model + ":generateContent", h, b.toString(), timeoutMs, st);
             if (st[0] != 200) throw new Err(st[0], "HTTP " + st[0]);
             JSONArray parts = new JSONObject(r).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts");
             StringBuilder sb = new StringBuilder(); for (int i = 0; i < parts.length(); i++) if (!parts.getJSONObject(i).optBoolean("thought")) sb.append(parts.getJSONObject(i).optString("text"));
@@ -105,37 +105,56 @@ final class Ai {
         } catch (Exception e) { throw new Err(500, "respuesta rara"); }
     }
     static String last = "";
-    /** Rota: cada llave de Groq × modelos, luego cada llave de Gemini × modelos, luego Pollinations. Enfría llaves con 429/401. */
+    private static long remaining(long deadline) { return deadline - System.currentTimeMillis(); }
+    private static boolean canTry(long deadline, int attempts) { return attempts < Cfg.AI_MAX_ATTEMPTS && remaining(deadline) >= Cfg.AI_MIN_ATTEMPT_MS; }
+    private static int attemptTimeout(long deadline) { return (int) Math.max(1000L, Math.min(30_000L, remaining(deadline))); }
+
+    /**
+     * Rota: cada llave de Groq × modelos, luego cada llave de Gemini × modelos, luego Pollinations.
+     * Enfría llaves con 429/401. v2.7.1: deadline global (Cfg.AI_DEADLINE_MS) y tope de intentos,
+     * para que un proveedor caído no convierta una respuesta en minutos de espera secuencial.
+     * Si todos devuelven respuesta suave en modo +21, se entrega la primera suave guardada.
+     */
     static String complete(Context ctx, String sys, List<Msg> msgs, int max, boolean json) throws Err {
         Prefs p = new Prefs(ctx); boolean adult = p.adult(); Err lastErr = null; String soft = null;
-        for (String k : order("groq", p.keys("groq"))) {
-            if (cooling("k" + sha(k))) continue;
-            for (String m : adult ? GROQ_ADULT : GROQ_MODELS) {
-                if (cooling("m" + sha(k) + m)) continue;
-                try { String t = openai(GROQ, k, m, sys, msgs, max, json); if (adult && !json && (Adult.refused(t) || Adult.cheesy(ctx, t))) { if (soft == null) soft = t; continue; } last = "Groq " + m; return t; }
-                catch (Err e) { lastErr = e;
-                    if (e.status == 401 || e.status == 403) { cool("k" + sha(k), 10 * 60_000L); break; }
-                    if (e.status == 429) { cool("m" + sha(k) + m, 60_000L); continue; }
-                    if (e.status == 0) break; }
+        long deadline = System.currentTimeMillis() + Cfg.AI_DEADLINE_MS; int attempts = 0;
+        providers:
+        {
+            for (String k : order("groq", p.keys("groq"))) {
+                if (cooling("k" + sha(k))) continue;
+                for (String m : adult ? GROQ_ADULT : GROQ_MODELS) {
+                    if (cooling("m" + sha(k) + m)) continue;
+                    if (!canTry(deadline, attempts)) break providers;
+                    attempts++;
+                    try { String t = openai(GROQ, k, m, sys, msgs, max, json, attemptTimeout(deadline)); if (adult && !json && (Adult.refused(t) || Adult.cheesy(ctx, t))) { if (soft == null) soft = t; continue; } last = "Groq " + m; return t; }
+                    catch (Err e) { lastErr = e;
+                        if (e.status == 401 || e.status == 403) { cool("k" + sha(k), 10 * 60_000L); break; }
+                        if (e.status == 429) { cool("m" + sha(k) + m, 60_000L); continue; }
+                        if (e.status == 0) break; }
+                }
             }
-        }
-        for (String k : order("gemini", p.keys("gemini"))) {
-            if (cooling("k" + sha(k))) continue;
-            for (String m : GEM_MODELS) {
-                if (cooling("m" + sha(k) + m)) continue;
-                try { String t = gemini(k, m, sys, msgs, max, json, adult); if (adult && !json && (Adult.refused(t) || Adult.cheesy(ctx, t))) { if (soft == null) soft = t; continue; } last = "Gemini " + m; return t; }
-                catch (Err e) { lastErr = e;
-                    if (e.status == 401 || e.status == 403 || e.status == 400) { cool("k" + sha(k), 10 * 60_000L); break; }
-                    if (e.status == 429) { cool("m" + sha(k) + m, 60_000L); continue; }
-                    if (e.status == 0) break; }
+            for (String k : order("gemini", p.keys("gemini"))) {
+                if (cooling("k" + sha(k))) continue;
+                for (String m : GEM_MODELS) {
+                    if (cooling("m" + sha(k) + m)) continue;
+                    if (!canTry(deadline, attempts)) break providers;
+                    attempts++;
+                    try { String t = gemini(k, m, sys, msgs, max, json, adult, attemptTimeout(deadline)); if (adult && !json && (Adult.refused(t) || Adult.cheesy(ctx, t))) { if (soft == null) soft = t; continue; } last = "Gemini " + m; return t; }
+                    catch (Err e) { lastErr = e;
+                        if (e.status == 401 || e.status == 403 || e.status == 400) { cool("k" + sha(k), 10 * 60_000L); break; }
+                        if (e.status == 429) { cool("m" + sha(k) + m, 60_000L); continue; }
+                        if (e.status == 0) break; }
+                }
             }
-        }
-        if (!cooling("polli")) {
-            try { String t = openai(POLLI, null, "openai", sys, msgs, max, false); if (adult && !json && (Adult.refused(t) || Adult.cheesy(ctx, t))) { if (soft == null) soft = t; } else { last = "Pollinations"; return t; } }
-            catch (Err e) { lastErr = e; if (e.status == 429 || e.status == 402) cool("polli", 60_000L); }
+            if (!cooling("polli") && canTry(deadline, attempts)) {
+                attempts++;
+                try { String t = openai(POLLI, null, "openai", sys, msgs, max, false, attemptTimeout(deadline)); if (adult && !json && (Adult.refused(t) || Adult.cheesy(ctx, t))) { if (soft == null) soft = t; } else { last = "Pollinations"; return t; } }
+                catch (Err e) { lastErr = e; if (e.status == 429 || e.status == 402) cool("polli", 60_000L); }
+            }
         }
         if (soft != null) { last = "respuesta suave de todos los modelos"; return soft; }
-        throw lastErr != null ? lastErr : new Err(-1, "sin llaves");
+        if (lastErr != null) throw lastErr;
+        throw new Err(attempts == 0 ? -1 : 408, attempts == 0 ? "sin llaves" : "tardó demasiado");
     }
 
     static String testKey(String prov, String key) {
@@ -157,36 +176,39 @@ final class Ai {
     /** geminiFirst: la Araña prueba primero Gemini (llaves rotando), luego Groq, luego Pollinations (sin llave). */
     static String vision(Context c, byte[] jpeg, String prompt, int maxTok, boolean geminiFirst) {
         Prefs p = new Prefs(c); String b64 = android.util.Base64.encodeToString(jpeg, android.util.Base64.NO_WRAP);
-        String t = geminiFirst ? visGemini(p, b64, prompt, maxTok) : visGroq(p, b64, prompt, maxTok);
+        long deadline = System.currentTimeMillis() + Cfg.AI_VISION_DEADLINE_MS;
+        String t = geminiFirst ? visGemini(p, b64, prompt, maxTok, deadline) : visGroq(p, b64, prompt, maxTok, deadline);
         if (!t.isEmpty()) return t;
-        t = geminiFirst ? visGroq(p, b64, prompt, maxTok) : visGemini(p, b64, prompt, maxTok);
+        t = geminiFirst ? visGroq(p, b64, prompt, maxTok, deadline) : visGemini(p, b64, prompt, maxTok, deadline);
         if (!t.isEmpty()) return t;
-        if (!cooling("pollivis")) { try { t = visionOpenai(POLLI, null, "openai", b64, prompt, maxTok); if (!t.isEmpty()) { last = "Pollinations visión"; return t; } } catch (Err e) { cool("pollivis", 120_000L); } }
+        if (!cooling("pollivis") && remaining(deadline) >= Cfg.AI_MIN_ATTEMPT_MS) { try { t = visionOpenai(POLLI, null, "openai", b64, prompt, maxTok, attemptTimeout(deadline)); if (!t.isEmpty()) { last = "Pollinations visión"; return t; } } catch (Err e) { cool("pollivis", 120_000L); } }
         return "";
     }
-    private static String visGroq(Prefs p, String b64, String prompt, int maxTok) {
+    private static String visGroq(Prefs p, String b64, String prompt, int maxTok, long deadline) {
         for (String k : order("groq", p.keys("groq"))) {
             if (cooling("k" + sha(k))) continue;
             for (String m : GROQ_VISION) {
                 if (cooling("v" + sha(k) + m)) continue;
-                try { String t = visionOpenai(GROQ, k, m, b64, prompt, maxTok); if (!t.isEmpty()) { last = "Groq visión " + m; return t; } }
+                if (remaining(deadline) < Cfg.AI_MIN_ATTEMPT_MS) return "";
+                try { String t = visionOpenai(GROQ, k, m, b64, prompt, maxTok, attemptTimeout(deadline)); if (!t.isEmpty()) { last = "Groq visión " + m; return t; } }
                 catch (Err e) { if (e.status == 401 || e.status == 403) { cool("k" + sha(k), 10 * 60_000L); break; } cool("v" + sha(k) + m, e.status == 429 ? 60_000L : 30 * 60_000L); }
             }
         }
         return "";
     }
-    private static String visGemini(Prefs p, String b64, String prompt, int maxTok) {
+    private static String visGemini(Prefs p, String b64, String prompt, int maxTok, long deadline) {
         for (String k : order("gemini", p.keys("gemini"))) {
             if (cooling("k" + sha(k))) continue;
             for (String m : GEM_MODELS) {
                 if (cooling("v" + sha(k) + m)) continue;
+                if (remaining(deadline) < Cfg.AI_MIN_ATTEMPT_MS) return "";
                 try {
                     JSONObject b = new JSONObject().put("contents", new JSONArray().put(new JSONObject().put("role", "user").put("parts", new JSONArray()
                             .put(new JSONObject().put("inline_data", new JSONObject().put("mime_type", "image/jpeg").put("data", b64)))
                             .put(new JSONObject().put("text", prompt)))));
                     b.put("generationConfig", new JSONObject().put("temperature", 0.4).put("maxOutputTokens", maxTok));
                     Map<String, String> h = new HashMap<>(); h.put("x-goog-api-key", k);
-                    int[] st = {0}; String r = http(GEM + "/models/" + m + ":generateContent", h, b.toString(), 45000, st);
+                    int[] st = {0}; String r = http(GEM + "/models/" + m + ":generateContent", h, b.toString(), attemptTimeout(deadline), st);
                     if (st[0] == 401 || st[0] == 403) { cool("k" + sha(k), 10 * 60_000L); break; }
                     if (st[0] != 200) { cool("v" + sha(k) + m, st[0] == 429 ? 60_000L : 30 * 60_000L); continue; }
                     JSONArray parts = new JSONObject(r).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts");
@@ -197,7 +219,7 @@ final class Ai {
         }
         return "";
     }
-    private static String visionOpenai(String url, String key, String model, String b64, String prompt, int maxTok) throws Err {
+    private static String visionOpenai(String url, String key, String model, String b64, String prompt, int maxTok, int timeoutMs) throws Err {
         try {
             JSONArray content = new JSONArray().put(new JSONObject().put("type", "text").put("text", prompt))
                     .put(new JSONObject().put("type", "image_url").put("image_url", new JSONObject().put("url", "data:image/jpeg;base64," + b64)));
@@ -205,7 +227,7 @@ final class Ai {
             if (!url.equals(POLLI)) b.put("max_completion_tokens", maxTok);
             if (model.contains("qwen")) b.put("reasoning_format", "hidden");
             Map<String, String> h = new HashMap<>(); if (key != null) h.put("Authorization", "Bearer " + key);
-            int[] st = {0}; String r = http(url, h, b.toString(), 50000, st);
+            int[] st = {0}; String r = http(url, h, b.toString(), timeoutMs, st);
             if (st[0] != 200) throw new Err(st[0], "HTTP " + st[0]);
             return clean(new JSONObject(r).getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content", ""));
         } catch (Err e) { throw e; } catch (Exception e) { throw new Err(0, "sin conexión"); }

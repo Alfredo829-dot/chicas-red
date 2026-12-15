@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Arma app/assets/personas.json COPIANDO TAL CUAL los prompts de cada repo de origen (no se reescriben personalidades)."""
-import json,re,os
-W='/workspace/'
+import json,re,os,sys
+# Carpeta que contiene kira-ai/, amigas/, bffs-grupo/, aline/ y voces/.
+W=os.environ.get('CHICAS_WORKSPACE','/workspace/')
+if not W.endswith('/'): W += '/'
+BOT_DATA=os.environ.get('BOT_DATA','/home/box/agent-data/agents')
 def jstr_literals(seg):  # literales "..." de Java -> texto
     return ''.join(json.loads('"'+m+'"') for m in re.findall(r'"((?:[^"\\]|\\.)*)"',seg))
 # ---------- Kira (Brain.java) ----------
@@ -43,7 +46,7 @@ al=open(W+'aline/js/system-prompt-libre.js',encoding='utf-8').read()
 ALINE=re.search(r'const SYSTEM_PROMPT_LIBRE = `(.*?)`;',al,re.S).group(1)
 ALINE_LOOK=re.search(r'character: "([^"]*)"',open(W+'aline/js/ai.js',encoding='utf-8').read()).group(1)
 # ---------- bots de Grok Bot ----------
-def prof(i): return json.load(open('/home/box/agent-data/agents/%s/profile.json'%i))['description']
+def prof(i): return json.load(open(os.path.join(BOT_DATA,'%s/profile.json'%i)))['description']
 LIA_BOT=prof('60f6a831-fd3f-4c24-ad66-2d7f447746ae'); REN_BOT=prof('243b4d4f-d7f7-4e3f-91df-2cf0734f5e52'); BESTIAL=prof('4f27dea5-3d84-4f00-90eb-2ac75a9af31f')
 voz=lambda f: json.load(open(W+'voces/'+f))
 VZ={'mili':voz('voz-mili-22.json'),'lia':voz('voz-lia-24.json'),'renata':voz('voz-renata-25.json')}

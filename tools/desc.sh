@@ -1,6 +1,8 @@
 #!/bin/bash
-A="/workspace/panel-cel/toolchain/sdk/platform-tools/adb -s emulator-5580"
-$A shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; $A shell cat /sdcard/u.xml | python3 -c "
+# Uso: [ADB=/ruta/adb] [ADB_DEVICE=emulator-5580] tools/desc.sh
+ADB="${ADB:-adb}"; DEVICE="${ADB_DEVICE:-emulator-5580}"
+"$ADB" -s "$DEVICE" shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1
+"$ADB" -s "$DEVICE" shell cat /sdcard/u.xml | python3 -c "
 import sys,re,html
 x=html.unescape(sys.stdin.read())
 for m in re.finditer(r'<node [^>]*>',x):
